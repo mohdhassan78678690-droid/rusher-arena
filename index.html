@@ -1,1 +1,272 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rusher Arena</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial;background:#080d19;color:white}
+header{padding:22px;text-align:center;background:#111b30;border-bottom:2px solid #00e5ff}
+.logo{font-size:29px;color:#00e5ff;font-weight:bold}
+header p{color:#aabbd0;margin-top:8px}
+nav{display:flex;justify-content:space-around;gap:5px;background:#151f32;padding:12px;flex-wrap:wrap}
+nav button{background:#26344b;color:white;border:0;padding:10px;border-radius:7px}
+.hero{text-align:center;padding:45px 15px;background:linear-gradient(130deg,#10234a,#073b4c)}
+.hero h1{font-size:34px;color:#00e5ff}
+.hero p{margin:15px 0;color:#d0e1f4}
+.container{max-width:750px;margin:auto;padding:20px}
+h2{color:#00e5ff;margin-bottom:17px}
+.card{background:#151f32;border:1px solid #30415e;padding:19px;border-radius:12px;margin-bottom:15px}
+.card h3{margin-bottom:12px}
+.info{color:#b6c6db;line-height:2}
+.btn{background:#00d9ed;color:#06111b;border:0;padding:12px 18px;border-radius:7px;font-weight:bold;margin-top:12px}
+input,select{width:100%;padding:13px;margin:9px 0 15px;background:#0b1527;color:white;border:1px solid #40516b;border-radius:7px}
+label{color:#bdcce0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:25px}
+.stat{background:#17243a;padding:15px 5px;text-align:center;border-radius:10px}
+.stat strong{display:block;color:#00e5ff;font-size:22px;margin-bottom:6px}
+.page{display:none}
+.page.active{display:block}
+.tag{color:#55edc1}
+footer{text-align:center;padding:25px;color:#8495ac;margin-top:25px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">⚡ RUSHER ARENA</div>
+ <p>FREE FIRE TOURNAMENT PLATFORM</p>
+</header>
+
+<nav>
+ <button onclick="openPage('home')">Home</button>
+ <button onclick="openPage('matches')">Matches</button>
+ <button onclick="openPage('register')">Register</button>
+ <button onclick="openPage('entries')">My Entries</button>
+ <button onclick="openPage('admin')">Admin</button>
+</nav>
+
+<div class="hero">
+ <h1>WELCOME TO RUSHER ARENA</h1>
+ <p>PLAY • COMPETE • BECOME CHAMPION</p>
+ <button class="btn" onclick="openPage('matches')">EXPLORE MATCHES</button>
+</div>
+
+<div class="container">
+
+<section id="home" class="page active">
+ <h2>Dashboard</h2>
+ <div class="stats">
+  <div class="stat"><strong id="count">3</strong>Matches</div>
+  <div class="stat"><strong id="joined">0</strong>Joined</div>
+  <div class="stat"><strong>24/7</strong>Support</div>
+ </div>
+ <h2>Featured Matches</h2>
+ <div id="featured"></div>
+</section>
+
+<section id="matches" class="page">
+ <h2>Available Tournaments</h2>
+ <select id="filter" onchange="showMatches()">
+  <option value="All">All Modes</option>
+  <option>Solo</option>
+  <option>Duo</option>
+  <option>Squad</option>
+ </select>
+ <div id="matchList"></div>
+</section>
+
+<section id="register" class="page">
+ <h2>Player Registration</h2>
+ <div class="card">
+  <form onsubmit="registerPlayer(event)">
+   <label>Player Name</label>
+   <input id="name" required placeholder="Your name">
+   <label>Free Fire UID</label>
+   <input id="uid" required placeholder="Your UID">
+   <label>Email</label>
+   <input id="email" type="email" required placeholder="Your email">
+   <button class="btn">CREATE ACCOUNT</button>
+  </form>
+  <p id="registerMsg"></p>
+ </div>
+</section>
+
+<section id="entries" class="page">
+ <h2>My Entries</h2>
+ <div id="entryList"></div>
+</section>
+
+<section id="admin" class="page">
+ <h2>Admin Demo Panel</h2>
+ <div class="card">
+  <h3>Add New Tournament</h3>
+  <form onsubmit="addMatch(event)">
+   <label>Tournament Name</label>
+   <input id="matchName" required placeholder="Tournament name">
+   <label>Mode</label>
+   <select id="matchMode">
+    <option>Solo</option>
+    <option>Duo</option>
+    <option>Squad</option>
+   </select>
+   <label>Entry</label>
+   <select id="matchEntry">
+    <option>Free</option>
+   </select>
+   <label>Prize Pool (Display only)</label>
+   <input id="prize" placeholder="Example: Trophy">
+   <label>Match Date</label>
+   <input id="matchDate" type="date" required>
+   <button class="btn">ADD MATCH</button>
+  </form>
+ </div>
+ <h3>Manage Matches</h3>
+ <div id="adminList"></div>
+</section>
+
+</div>
+
+<footer>
+ <h3>⚡ RUSHER ARENA</h3>
+ <p>Play Fair • Respect Everyone</p>
+ <p>© 2026 Rusher Arena</p>
+</footer>
+
+<script>
+const defaults=[
+ {id:1,name:"Solo Battle",mode:"Solo",entry:"Free",prize:"Trophy",date:"2026-12-20"},
+ {id:2,name:"Duo Challenge",mode:"Duo",entry:"Free",prize:"Trophy",date:"2026-12-21"},
+ {id:3,name:"Squad Championship",mode:"Squad",entry:"Free",prize:"Trophy",date:"2026-12-22"}
+];
+
+function load(key,fallback){
+ try{return JSON.parse(localStorage.getItem(key))??fallback}
+ catch(e){return fallback}
+}
+
+let matches=load("ra_matches",defaults);
+let entries=load("ra_entries",[]);
+let player=load("ra_player",null);
+
+function save(){
+ localStorage.setItem("ra_matches",JSON.stringify(matches));
+ localStorage.setItem("ra_entries",JSON.stringify(entries));
+ localStorage.setItem("ra_player",JSON.stringify(player));
+}
+
+function openPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ render();
+ window.scrollTo(0,0);
+}
+
+function card(m){
+ return `<div class="card">
+ <h3>🏆 ${escapeHTML(m.name)}</h3>
+ <p class="info">
+ Mode: ${escapeHTML(m.mode)}<br>
+ Entry: <span class="tag">FREE</span><br>
+ Prize: ${escapeHTML(m.prize||"Trophy")}<br>
+ Date: ${escapeHTML(m.date)}
+ </p>
+ <button class="btn" onclick="joinMatch(${m.id})">JOIN MATCH</button>
+ </div>`;
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+function showMatches(){
+ let mode=document.getElementById("filter").value;
+ let list=matches.filter(m=>mode==="All"||m.mode===mode);
+ document.getElementById("matchList").innerHTML=
+ list.map(card).join("")||"<p>No matches available.</p>";
+}
+
+function registerPlayer(e){
+ e.preventDefault();
+ player={
+ name:document.getElementById("name").value.trim(),
+ uid:document.getElementById("uid").value.trim(),
+ email:document.getElementById("email").value.trim()
+ };
+ save();
+ document.getElementById("registerMsg").innerText="Profile created successfully!";
+ render();
+}
+
+function joinMatch(id){
+ if(!player){
+ alert("Please register first!");
+ openPage("register");
+ return;
+ }
+ if(entries.some(e=>e.id===id)){
+ alert("You already joined this match!");
+ return;
+ }
+ let m=matches.find(x=>x.id===id);
+ if(!m)return;
+ entries.push({id:m.id,name:m.name,mode:m.mode});
+ save();
+ alert("Match joined successfully!");
+ render();
+}
+
+function addMatch(e){
+ e.preventDefault();
+ matches.push({
+ id:Date.now(),
+ name:document.getElementById("matchName").value,
+ mode:document.getElementById("matchMode").value,
+ entry:"Free",
+ prize:document.getElementById("prize").value||"Trophy",
+ date:document.getElementById("matchDate").value
+ });
+ save();
+ e.target.reset();
+ alert("Tournament added!");
+ render();
+}
+
+function deleteMatch(id){
+ if(!confirm("Delete this match?"))return;
+ matches=matches.filter(m=>m.id!==id);
+ entries=entries.filter(x=>x.id!==id);
+ save();
+ render();
+}
+
+function render(){
+ document.getElementById("count").innerText=matches.length;
+ document.getElementById("joined").innerText=entries.length;
+ document.getElementById("featured").innerHTML=
+ matches.slice(0,2).map(card).join("")||"No matches";
+ showMatches();
+
+ document.getElementById("entryList").innerHTML=
+ entries.map(e=>`<div class="card">
+ <h3>${escapeHTML(e.name)}</h3>
+ <p>${escapeHTML(e.mode)} | Registered</p>
+ </div>`).join("")||"No entries yet.";
+
+ document.getElementById("adminList").innerHTML=
+ matches.map(m=>`<div class="card">
+ <h3>${escapeHTML(m.name)}</h3>
+ <p>${escapeHTML(m.mode)} | ${escapeHTML(m.date)}</p>
+ <button class="btn" onclick="deleteMatch(${m.id})">DELETE</button>
+ </div>`).join("")||"No matches";
+}
+
+render();
+</script>
+
+</body>
+</html>
