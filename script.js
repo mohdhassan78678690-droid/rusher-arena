@@ -30,3 +30,30 @@ async function registerPlayer(player) {
   return await response.json();
 }
 
+document.getElementById("regForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const message = document.getElementById("message");
+  const button = this.querySelector("button[type='submit']");
+
+  const player = {
+    name: document.getElementById("name").value,
+    uid: document.getElementById("uid").value,
+    phone: document.getElementById("phone").value,
+    tournament: document.getElementById("mode").value
+  };
+
+  button.disabled = true;
+  message.textContent = "Submitting...";
+
+  try {
+    await registerPlayer(player);
+    message.textContent = "Registration submitted successfully!";
+    this.reset();
+  } catch (error) {
+    message.textContent = "Registration failed. Please try again.";
+    console.error(error);
+  } finally {
+    button.disabled = false;
+  }
+});
