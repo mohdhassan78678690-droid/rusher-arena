@@ -120,40 +120,6 @@ footer{text-align:center;padding:25px;color:#aaa}
 <p>© 2026 Rusher Arena | All Rights Reserved</p>
 </footer>
 
-<script>
-function choose(t){
- document.getElementById('mode').value=t;
- location.hash='register';
-}
-
-document.getElementById('regForm').addEventListener('submit',function(e){
- e.preventDefault();
-
- let players=JSON.parse(localStorage.getItem('players')||'[]');
-
- let player={
- name:document.getElementById('name').value,
- uid:document.getElementById('uid').value,
- phone:document.getElementById('phone').value,
- mode:document.getElementById('mode').value
- };
-
- players.push(player);
- localStorage.setItem('players',JSON.stringify(players));
-
- document.getElementById('message').textContent=
- 'Registration saved on this device!';
-
- this.reset();
-});
-
-function showAdmin(){
- let players=JSON.parse(localStorage.getItem('players')||'[]');
- document.getElementById('adminData').innerHTML=
- players.length ? players.map(p=>
- '<p>'+p.name+' | '+p.uid+' | '+p.mode+'</p>'
- ).join(''):'No registrations yet.';
-}
-</script>
+<script src="script.js"></script>
 </body>
 </html>
