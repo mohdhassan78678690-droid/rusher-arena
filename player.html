@@ -126,11 +126,16 @@ document.getElementById("regForm").addEventListener("submit",async function(e){
  result.innerText="Submitting registration...";
 
  try{
-  const {data:{user},error:authError}=await db.auth.getUser();
+  const {data:{session},error:authError}=await db.auth.getSession();
+const user = session?.user;
 
-  if(authError || !user){
-   throw new Error("Please login again.");
-  }
+  if(authError){
+ throw new Error("Auth Error: " + authError.message);
+}
+
+if(!user){
+ throw new Error("Session not found. Please login again.");
+}
 
   const player={
    tournament_id:TOURNAMENT_ID,
