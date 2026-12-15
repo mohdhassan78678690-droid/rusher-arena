@@ -3,6 +3,15 @@ const SUPABASE_URL = "https://peatduibvcekbeyojdjh.supabase.co/rest/v1/";
 const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBlYXRkdWlidmNla2JleW9qZGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNjk3ODAsImV4cCI6MjExMjg0NTc4MH0.5DofB8kaBFMMpX8KQkzOkchJmGHRZCtqvGQmCGGH1KM";
 
 async function registerPlayer(player) {
+  const tournamentIds = {
+  "Solo Battle": "ba268920-0a18-4144-b759-8eca794f588e"
+};
+
+const tournamentId = tournamentIds[player.tournament];
+
+if (!tournamentId) {
+  throw new Error("Tournament not available");
+}
   const response = await fetch(
     `${SUPABASE_URL}registrations`,
     {
@@ -13,7 +22,7 @@ async function registerPlayer(player) {
         "Authorization": `Bearer ${SUPABASE_KEY}`,
         "Prefer": "return=representation"
       },
-      body: JSON.stringify({
+      body: JSON.stringify({tournament_id: tournamentId,
         player_name: player.name,
         ff_uid: player.uid,
         phone: player.phone,
