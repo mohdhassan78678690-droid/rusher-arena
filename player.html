@@ -3,6 +3,7 @@
 
   
   
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -15,390 +16,409 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#090d18;color:white;
+ margin:0;
+ background:#101522;
+ color:white;
  font-family:Arial,sans-serif;
+ padding:20px;
 }
-header{
- background:#111a2b;padding:22px;
- text-align:center;border-bottom:2px solid #ff8c00;
-}
-header h1{color:#ff9500;margin:0}
-header p{color:#bbb}
-.container{max-width:700px;margin:auto;padding:15px}
+.container{max-width:600px;margin:25px auto}
+h1{text-align:center;color:#ffb300}
 .card{
- background:#151e30;padding:20px;margin:16px 0;
- border:1px solid #34415a;border-radius:12px;
+ background:#1b2435;
+ padding:20px;
+ border-radius:14px;
+ margin-bottom:18px;
+ border:1px solid #303c50;
 }
-h2,h3{color:#ff9500}
 input{
- width:100%;padding:13px;margin:8px 0;
- border:1px solid #46536a;border-radius:7px;
- background:#0c1423;color:white;
+ width:100%;
+ padding:13px;
+ margin:8px 0;
+ border:0;
+ border-radius:8px;
+ background:#29354a;
+ color:white;
 }
 button{
- background:#ff8500;color:#111;padding:12px 18px;
- border:0;border-radius:7px;font-weight:bold;
- cursor:pointer;margin:5px 0;
+ width:100%;
+ padding:13px;
+ margin-top:10px;
+ border:0;
+ border-radius:8px;
+ background:#ffb300;
+ color:#111;
+ font-weight:bold;
+ cursor:pointer;
 }
-button:disabled{opacity:.5}
-.secondary{background:#34415a;color:white}
-.hidden{display:none!important}
-.message{padding:10px 0;line-height:1.5}
-.registration{
- background:#0c1423;padding:15px;
- border:1px solid #34415a;border-radius:9px;
- margin:12px 0;
-}
+.secondary{background:#34445e;color:white}
+.logout{background:#e74c3c;color:white}
+.hidden{display:none}
+.message{margin-top:12px;color:#ffd166;overflow-wrap:anywhere}
 .status{
- display:inline-block;padding:7px 12px;
- border-radius:6px;font-weight:bold;
+ display:inline-block;
+ padding:7px 12px;
+ border-radius:20px;
+ background:#34445e;
+ font-weight:bold;
 }
-.Pending{background:#66521b;color:#ffe08a}
-.Approved{background:#145b3a;color:#8affbd}
-.Rejected{background:#65252d;color:#ffaaaa}
-footer{text-align:center;padding:25px;color:#aaa}
+.approved{background:#176b43}
+.pending{background:#8a6417}
+.rejected{background:#8b3030}
+.registration{
+ background:#29354a;
+ padding:14px;
+ border-radius:9px;
+ margin:12px 0;
+ overflow-wrap:anywhere;
+}
+.notification{
+ background:#29354a;
+ border-left:4px solid #ffb300;
+ padding:12px;
+ border-radius:8px;
+ margin:10px 0;
+ overflow-wrap:anywhere;
+}
+.small{color:#b8c4d6;font-size:13px}
+a{color:#ffca55}
 </style>
 </head>
 
 <body>
-
-<header>
-<h1>🔥 RUSHER ARENA</h1>
-<p>Player Dashboard</p>
-</header>
-
 <div class="container">
 
-<!-- LOGIN SIGNUP -->
+<h1>🔥 RUSHER ARENA</h1>
 
 <div class="card" id="authBox">
+ <h2>Player Login / Signup</h2>
 
-<h2>🔐 Player Login / Signup</h2>
+ <input type="email" id="email" placeholder="Enter Email" required>
+ <input type="password" id="password" placeholder="Enter Password" minlength="6" required>
 
-<input id="email" type="email" placeholder="Email Address">
-<input id="password" type="password" placeholder="Password">
+ <button onclick="login()">Login</button>
+ <button class="secondary" onclick="signup()">Create Account</button>
 
-<button id="loginBtn" onclick="login()">Login</button>
-<button id="signupBtn" onclick="signup()">Create Account</button>
-
-<p id="authMessage" class="message"></p>
-
+ <p id="authMessage" class="message"></p>
+ <p class="small">Signup ke baad email confirmation maangi ja sakti hai.</p>
 </div>
-
-<!-- DASHBOARD -->
 
 <div id="dashboard" class="hidden">
 
-<div class="card">
+ <div class="card">
+  <h2>👤 Player Dashboard</h2>
+  <p>Logged in as: <span id="userEmail"></span></p>
+  <button class="logout" onclick="logout()">Logout</button>
+ </div>
 
-<h2>👋 Welcome Player!</h2>
+ <div class="card">
+  <h2>🏆 My Tournament Details</h2>
+  <div id="registrationList">Loading...</div>
+  <button onclick="loadMyRegistrations()">Refresh Status</button>
+ </div>
 
-<p id="playerEmail"></p>
-
-<button class="secondary" onclick="logout()">Logout</button>
-
-</div>
-
-<!-- REGISTRATIONS -->
-
-<div class="card">
-
-<h2>📋 My Registrations</h2>
-
-<p>Check your tournament approval status here.</p>
-
-<button id="refreshBtn" onclick="loadMyRegistrations()">
-Refresh Status
-</button>
-
-<div id="myRegistrations">
-Loading...
-</div>
+ <div class="card">
+  <h2>🔔 Notifications</h2>
+  <div id="notificationList">No notifications yet.</div>
+  <button class="secondary" onclick="clearNotifications()">Clear Notifications</button>
+ </div>
 
 </div>
 
-</div>
+<p class="small" style="text-align:center">
+ <a href="index.html">Back to Home</a>
+</p>
 
 </div>
-
-<footer>
-© 2026 Rusher Arena | All Rights Reserved
-</footer>
 
 <script>
-
-// SUPABASE CONNECTION
-
-const SUPABASE_URL =
-"https://peatduibvcekbeyojdjh.supabase.co";
-
-const SUPABASE_KEY =
-"sb_publishable_XjkBm1pmLCuzMQ4RuQmrfw_bbBg7omY";
+const SUPABASE_URL = "https://peatduibvcekbeyojdjh.supabase.co";
+const SUPABASE_KEY = "sb_publishable_XjkBm1pmLCuzMQ4RuQmrfw_bbBg7omY";
 
 const db = window.supabase.createClient(
-SUPABASE_URL,
-SUPABASE_KEY
+ SUPABASE_URL,
+ SUPABASE_KEY
 );
 
-
-// MESSAGE
+let currentUser = null;
 
 function showMessage(id,message){
-document.getElementById(id).textContent=message;
+ document.getElementById(id).textContent = message;
 }
-
-
-// SIGNUP
-
-async function signup(){
-
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-const button=document.getElementById("signupBtn");
-
-if(!email || !password){
-showMessage("authMessage","Email aur password bharo.");
-return;
-}
-
-if(password.length<6){
-showMessage("authMessage","Password minimum 6 characters hona chahiye.");
-return;
-}
-
-button.disabled=true;
-button.textContent="Creating Account...";
-
-try{
-
-const {data,error}=await db.auth.signUp({
-email,
-password
-});
-
-if(error) throw error;
-
-if(data.session){
-await showDashboard(data.session.user);
-}else{
-showMessage("authMessage","Account created! Email verify karke login karo.");
-}
-
-}catch(error){
-
-showMessage("authMessage","Signup failed: "+error.message);
-
-}finally{
-
-button.disabled=false;
-button.textContent="Create Account";
-
-}
-
-}
-
-
-// LOGIN
 
 async function login(){
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
 
-const email=document.getElementById("email").value.trim();
-const password=document.getElementById("password").value;
-const button=document.getElementById("loginBtn");
+ if(!email || !password){
+  showMessage("authMessage","Email aur password bharo.");
+  return;
+ }
 
-if(!email || !password){
-showMessage("authMessage","Email aur password bharo.");
-return;
+ showMessage("authMessage","Logging in...");
+
+ const {data,error} = await db.auth.signInWithPassword({
+  email,password
+ });
+
+ if(error){
+  showMessage("authMessage",error.message);
+  return;
+ }
+
+ await showDashboard(data.user);
 }
 
-button.disabled=true;
-button.textContent="Logging in...";
+async function signup(){
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
 
-try{
+ if(!email || !password){
+  showMessage("authMessage","Email aur password bharo.");
+  return;
+ }
 
-const {data,error}=await db.auth.signInWithPassword({
-email,
-password
-});
+ if(password.length < 6){
+  showMessage("authMessage","Password kam se kam 6 characters ka hona chahiye.");
+  return;
+ }
 
-if(error) throw error;
+ showMessage("authMessage","Creating account...");
 
-await showDashboard(data.user);
+ const {data,error} = await db.auth.signUp({
+  email,password
+ });
 
-}catch(error){
+ if(error){
+  showMessage("authMessage",error.message);
+  return;
+ }
 
-showMessage("authMessage","Login failed: "+error.message);
-
-}finally{
-
-button.disabled=false;
-button.textContent="Login";
-
+ if(data.session && data.user){
+  await showDashboard(data.user);
+ }else{
+  showMessage("authMessage","Account created! Email confirmation ke baad login karo.");
+ }
 }
-
-}
-
-
-// SHOW DASHBOARD
-
-async function showDashboard(user){
-
-document.getElementById("authBox").classList.add("hidden");
-document.getElementById("dashboard").classList.remove("hidden");
-
-document.getElementById("playerEmail").textContent=
-"Logged in as: "+user.email;
-
-await loadMyRegistrations();
-
-}
-
-
-// LOAD PLAYER REGISTRATIONS
-
-async function loadMyRegistrations(){
-
-const box=document.getElementById("myRegistrations");
-const button=document.getElementById("refreshBtn");
-
-box.textContent="Loading registrations...";
-
-if(button) button.disabled=true;
-
-try{
-
-const {data:sessionData,error:sessionError}=
-await db.auth.getSession();
-
-if(sessionError) throw sessionError;
-
-if(!sessionData.session){
-box.textContent="Please login again.";
-return;
-}
-
-const user=sessionData.session.user;
-
-const {data,error}=await db
-.from("registrations")
-.select("player_name,ff_uid,tournament,status")
-.eq("user_id",user.id);
-
-if(error) throw error;
-
-if(!data || data.length===0){
-box.textContent="Abhi koi registration nahi hai.";
-return;
-}
-
-box.innerHTML="";
-
-data.forEach(item=>{
-
-const card=document.createElement("div");
-card.className="registration";
-
-const name=document.createElement("p");
-name.textContent="Player: "+item.player_name;
-
-const uid=document.createElement("p");
-uid.textContent="Free Fire UID: "+item.ff_uid;
-
-const tournament=document.createElement("p");
-tournament.textContent="Tournament: "+item.tournament;
-
-const status=document.createElement("p");
-status.textContent="Approval Status: ";
-
-const badge=document.createElement("span");
-
-const currentStatus=
-["Pending","Approved","Rejected"].includes(item.status)
-?item.status:"Pending";
-
-badge.className="status "+currentStatus;
-badge.textContent=currentStatus;
-
-status.appendChild(badge);
-
-card.append(name,uid,tournament,status);
-
-box.appendChild(card);
-
-});
-
-}catch(error){
-
-box.textContent="Error: "+error.message;
-
-}finally{
-
-if(button) button.disabled=false;
-
-}
-
-}
-
-
-// LOGOUT
-
-async function logout(){
-
-const {error}=await db.auth.signOut();
-
-if(error){
-alert("Logout failed: "+error.message);
-return;
-}
-
-document.getElementById("dashboard").classList.add("hidden");
-document.getElementById("authBox").classList.remove("hidden");
-
-document.getElementById("email").value="";
-document.getElementById("password").value="";
-
-showMessage("authMessage","Logged out successfully.");
-
-}
-
-
-// CHECK EXISTING SESSION
 
 async function checkSession(){
+ const {data,error} = await db.auth.getSession();
 
-const {data,error}=await db.auth.getSession();
+ if(error){
+  showMessage("authMessage",error.message);
+  return;
+ }
 
-if(error){
-showMessage("authMessage",error.message);
-return;
+ if(data.session){
+  await showDashboard(data.session.user);
+ }
 }
 
-if(data.session){
-await showDashboard(data.session.user);
+async function showDashboard(user){
+ if(!user) return;
+
+ currentUser = user;
+
+ document.getElementById("authBox").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ document.getElementById("userEmail").textContent = user.email;
+
+ await loadMyRegistrations();
 }
 
+async function logout(){
+ await db.auth.signOut();
+ currentUser = null;
+
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("authBox").classList.remove("hidden");
+ document.getElementById("registrationList").textContent = "";
+ document.getElementById("notificationList").textContent = "No notifications yet.";
+ showMessage("authMessage","You have logged out.");
 }
 
+function safeRead(key,fallback){
+ try{
+  const value = localStorage.getItem(key);
+  return value ? JSON.parse(value) : fallback;
+ }catch(error){
+  return fallback;
+ }
+}
 
-// AUTH STATE LISTENER
+function statusKey(userId){
+ return "rusher_status_" + userId;
+}
+
+function notificationKey(userId){
+ return "rusher_notifications_" + userId;
+}
+
+function getNotifications(userId){
+ return safeRead(notificationKey(userId),[]);
+}
+
+function saveNotifications(userId,items){
+ localStorage.setItem(notificationKey(userId),JSON.stringify(items));
+}
+
+function renderNotifications(){
+ if(!currentUser) return;
+
+ const list = getNotifications(currentUser.id);
+ const box = document.getElementById("notificationList");
+ box.replaceChildren();
+
+ if(list.length === 0){
+  box.textContent = "No notifications yet.";
+  return;
+ }
+
+ list.slice().reverse().forEach(item=>{
+  const div = document.createElement("div");
+  div.className = "notification";
+
+  const title = document.createElement("strong");
+  title.textContent = "🔔 " + item.title;
+
+  const detail = document.createElement("p");
+  detail.textContent = item.message;
+
+  const date = document.createElement("div");
+  date.className = "small";
+  date.textContent = item.date;
+
+  div.append(title,detail,date);
+  box.appendChild(div);
+ });
+}
+
+function clearNotifications(){
+ if(!currentUser) return;
+
+ saveNotifications(currentUser.id,[]);
+ renderNotifications();
+}
+
+function addNotification(userId,title,message){
+ const items = getNotifications(userId);
+
+ items.push({
+  title,
+  message,
+  date:new Date().toLocaleString()
+ });
+
+ saveNotifications(userId,items.slice(-50));
+}
+
+function makeRegistrationKey(item){
+ return JSON.stringify([
+  item.player_name || "",
+  item.ff_uid || "",
+  item.tournament || ""
+ ]);
+}
+
+function displayRegistrations(data){
+ const box = document.getElementById("registrationList");
+ box.replaceChildren();
+
+ if(!data || data.length === 0){
+  box.textContent = "Abhi koi registration nahi mila.";
+  return;
+ }
+
+ data.forEach(item=>{
+  const div = document.createElement("div");
+  div.className = "registration";
+
+  const heading = document.createElement("h3");
+  heading.textContent = item.player_name || "Player";
+
+  const uid = document.createElement("p");
+  uid.textContent = "Free Fire UID: " + (item.ff_uid || "Not available");
+
+  const tournament = document.createElement("p");
+  tournament.textContent = "Tournament: " + (item.tournament || "Not available");
+
+  const status = document.createElement("span");
+  const value = String(item.status || "Pending");
+  const normalized = value.toLowerCase();
+
+  status.className = "status " +
+   (normalized === "approved" ? "approved" :
+    normalized === "rejected" ? "rejected" : "pending");
+
+  status.textContent = "Approval Status: " + value;
+
+  div.append(heading,uid,tournament,status);
+  box.appendChild(div);
+ });
+}
+
+async function loadMyRegistrations(){
+ if(!currentUser) return;
+
+ const box = document.getElementById("registrationList");
+ box.textContent = "Loading registrations...";
+
+ const {data,error} = await db
+  .from("registrations")
+  .select("player_name,ff_uid,tournament,status")
+  .eq("user_id",currentUser.id);
+
+ if(error){
+  box.textContent = "Error: " + error.message;
+  return;
+ }
+
+ displayRegistrations(data);
+
+ const userId = currentUser.id;
+ const key = statusKey(userId);
+ const previous = safeRead(key,null);
+
+ const current = {};
+
+ (data || []).forEach(item=>{
+  const id = makeRegistrationKey(item);
+  current[id] = item.status || "Pending";
+ });
+
+ if(previous === null){
+  // First load: save baseline without generating notifications.
+  localStorage.setItem(key,JSON.stringify(current));
+ }else{
+  Object.keys(current).forEach(id=>{
+   if(
+    Object.prototype.hasOwnProperty.call(previous,id) &&
+    previous[id] !== current[id]
+   ){
+    addNotification(
+     userId,
+     "Tournament Status Updated",
+     "Your approval status changed from " +
+     previous[id] + " to " + current[id] + "."
+    );
+   }
+  });
+
+  localStorage.setItem(key,JSON.stringify(current));
+ }
+
+ renderNotifications();
+}
 
 db.auth.onAuthStateChange((event,session)=>{
-
-if(event==="SIGNED_OUT"){
-
-document.getElementById("dashboard").classList.add("hidden");
-document.getElementById("authBox").classList.remove("hidden");
-
-}
-
+ if(event === "SIGNED_OUT"){
+  currentUser = null;
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("authBox").classList.remove("hidden");
+ }
 });
 
-
-// START
-
 checkSession();
-
 </script>
-
 </body>
 </html>
