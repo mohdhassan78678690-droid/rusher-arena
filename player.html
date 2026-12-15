@@ -8,35 +8,26 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#101522;color:white;
- font-family:Arial;padding:20px;
-}
-.card{
- max-width:420px;margin:60px auto;
- background:#1b2435;padding:25px;
- border-radius:15px;
-}
-h1{text-align:center;color:#ffb000}
-input,button{
- width:100%;padding:14px;margin-top:14px;
- border:0;border-radius:8px;font-size:16px;
-}
-input{background:#101522;color:white}
-button{background:#ffb000;font-weight:bold}
+body{margin:0;background:#101522;color:white;font-family:Arial;padding:20px}
+.card{max-width:500px;margin:30px auto;background:#1b2435;padding:25px;border-radius:15px}
+h1,h2{color:#ffb000}
+input,select,button{width:100%;padding:14px;margin-top:14px;border:0;border-radius:8px;font-size:16px}
+input,select{background:#101522;color:white}
+button{background:#ffb000;font-weight:bold;cursor:pointer}
 #dashboard{display:none}
 #message{color:#ffb000;text-align:center}
+.status{color:#48e6a0}
 </style>
 </head>
 <body>
+
 <div class="card">
-<h1>RUSHER ARENA</h1>
+<h1>🔥 RUSHER ARENA</h1>
 <p id="message">Player Login / Signup</p>
 
 <div id="auth">
 <input id="email" type="email" placeholder="Email Address">
 <input id="password" type="password" placeholder="Password">
-
 <button onclick="signup()">CREATE ACCOUNT</button>
 <button onclick="login()">LOGIN</button>
 </div>
@@ -44,18 +35,41 @@ button{background:#ffb000;font-weight:bold}
 <div id="dashboard">
 <h2>Player Dashboard</h2>
 <p id="playerEmail"></p>
-<p>Your account is active.</p>
+<p class="status">Your account is active.</p>
+
+<hr>
+
+<h2>🏆 Tournament Registration</h2>
+
+<form id="regForm">
+<input id="name" placeholder="Player Name" required>
+<input id="uid" placeholder="Free Fire UID" required>
+<input id="phone" type="tel" placeholder="Mobile Number" required>
+
+<select id="mode" required>
+<option value="Rusher Arena - Solo Tournament">
+Rusher Arena - Solo Tournament
+</option>
+</select>
+
+<button id="registerBtn" type="submit">REGISTER NOW</button>
+</form>
+
+<p id="regMessage"></p>
 <button onclick="logout()">LOGOUT</button>
 </div>
 </div>
 
 <script>
 const SUPABASE_URL="https://peatduibvcekbeyojdjh.supabase.co";
-const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBlYXRkdWlidmNla2JleW9qZGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNjk3ODAsImV4cCI6MjExMjg0NTc4MH0.5DofB8kaBFMMpX8KQkzOkchJmGHRZCtqvGQmCGGH1KM";
+
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6InBlYXRkdWlidmNla2JleW9qZGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNjk3ODAsImV4cCI6MjExMjg0NTc4MH0.5DofB8kaBFMMpX8KQkzOkchJmGHRZCtqvGQmCGGH1KM";
 
 const db=supabase.createClient(
  SUPABASE_URL,SUPABASE_ANON_KEY
 );
+
+const TOURNAMENT_ID="ba268920-0a18-4144-b759-8eca794f588e";
 
 function msg(text){
  document.getElementById("message").innerText=text;
@@ -70,14 +84,11 @@ async function signup(){
   return;
  }
 
- const {data,error}=await db.auth.signUp({
-  email,password
- });
+ const {data,error}=await db.auth.signUp({email,password});
 
  if(error){msg(error.message);return;}
 
  if(data.session){
-  msg("Account created successfully!");
   showDashboard(data.user);
  }else{
   msg("Check your email to confirm your account.");
@@ -93,6 +104,7 @@ async function login(){
  });
 
  if(error){msg(error.message);return;}
+
  showDashboard(data.user);
 }
 
@@ -103,15 +115,58 @@ function showDashboard(user){
  msg("Welcome to Rusher Arena!");
 }
 
+document.getElementById("regForm").addEventListener("submit",async function(e){
+ e.preventDefault();
+
+ const button=document.getElementById("registerBtn");
+ const result=document.getElementById("regMessage");
+
+ button.disabled=true;
+ result.innerText="Submitting registration...";
+
+ try{
+  const {data:{user},error:authError}=await db.auth.getUser();
+
+  if(authError || !user){
+   throw new Error("Please login again.");
+  }
+
+  const player={
+   tournament_id:TOURNAMENT_ID,
+   player_name:document.getElementById("name").value.trim(),
+   ff_uid:document.getElementById("uid").value.trim(),
+   phone:document.getElementById("phone").value.trim(),
+   tournament:"Rusher Arena - Solo Tournament",
+   status:"Pending"
+  };
+
+  const {error}=await db
+   .from("registrations")
+   .insert(player);
+
+  if(error)throw error;
+
+  result.innerText="Registration submitted successfully! Status: Pending.";
+  this.reset();
+
+ }catch(error){
+  result.innerText="Registration failed: "+error.message;
+  console.error(error);
+ }finally{
+  button.disabled=false;
+ }
+});
+
 async function logout(){
  await db.auth.signOut();
  location.reload();
 }
 
 db.auth.getSession().then(({data})=>{
- if(data.session)showDashboard(data.session.user);
+ if(data.session){
+  showDashboard(data.session.user);
+ }
 });
 </script>
 </body>
 </html>
-
