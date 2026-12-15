@@ -1,150 +1,616 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rusher Arena Admin</title>
+<title>Rusher Arena Admin Dashboard</title>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
-body{margin:0;background:#101522;color:white;font-family:Arial;padding:20px}
-.container{max-width:900px;margin:auto}
-h1{color:#ffb52e}
-.card{background:#1c2638;padding:20px;border-radius:12px;margin:15px 0}
-input,button{padding:12px;margin:6px 0;border:0;border-radius:7px}
-input{width:95%;background:#303d52;color:white}
-button{cursor:pointer;background:#ffb52e;font-weight:bold}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#101522;
+ color:white;
+ font-family:Arial,sans-serif;
+ padding:18px;
+}
+.container{max-width:1000px;margin:auto}
+h1{color:#ffb52e;text-align:center}
+.card{
+ background:#1c2638;
+ padding:20px;
+ border-radius:12px;
+ margin:15px 0;
+ border:1px solid #344258;
+}
+input,select{
+ width:100%;
+ padding:13px;
+ margin:7px 0;
+ border:0;
+ border-radius:7px;
+ background:#303d52;
+ color:white;
+}
+button{
+ padding:12px 16px;
+ margin:5px 3px;
+ border:0;
+ border-radius:7px;
+ cursor:pointer;
+ background:#ffb52e;
+ color:#111;
+ font-weight:bold;
+}
 .reject{background:#ef5350;color:white}
+.secondary{background:#34445e;color:white}
+.logout{background:#e74c3c;color:white}
 .hidden{display:none}
-.player{border:1px solid #46536a;padding:14px;margin:12px 0;border-radius:9px}
+.stats{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:12px;
+}
+.stat{
+ background:#29364b;
+ padding:18px;
+ border-radius:10px;
+ text-align:center;
+}
+.stat h2{margin:5px;color:#ffb52e}
+.stat p{margin:5px;color:#cbd5e1}
+.player{
+ background:#202d42;
+ border:1px solid #46536a;
+ padding:16px;
+ margin:12px 0;
+ border-radius:10px;
+ overflow-wrap:anywhere;
+}
+.player h3{color:#ffbd45}
+.badge{
+ display:inline-block;
+ padding:6px 11px;
+ border-radius:20px;
+ font-size:13px;
+ font-weight:bold;
+}
+.approved{background:#176b43}
+.pending{background:#8a6417}
+.rejectedBadge{background:#8b3030}
 small{color:#bdc7d8}
+#message{color:#ffd166}
+.live{color:#54e39a}
+.offline{color:#ffbd59}
+.actions{display:flex;flex-wrap:wrap;gap:5px}
+.actions button{flex:1;min-width:110px}
+@media(min-width:600px){
+ .stats{grid-template-columns:repeat(4,1fr)}
+}
 </style>
 </head>
+
 <body>
+
 <div class="container">
+
 <h1>🔥 RUSHER ARENA</h1>
-<h2>Admin Dashboard</h2>
+<h2 style="text-align:center">Admin Dashboard</h2>
+
+<!-- LOGIN -->
 
 <div class="card" id="login">
-<h3>Admin Login</h3>
-<input id="email" type="email" placeholder="Admin Email">
-<input id="password" type="password" placeholder="Password">
-<button onclick="login()">Login</button>
-<p id="message"></p>
+ <h3>Admin Login</h3>
+
+ <input id="email" type="email" placeholder="Admin Email">
+ <input id="password" type="password" placeholder="Password">
+
+ <button onclick="login()">Login</button>
+ <p id="message"></p>
 </div>
+
+
+<!-- DASHBOARD -->
 
 <div id="dashboard" class="hidden">
-<div class="card">
-<h2>Dashboard</h2>
-<p>Total Registrations: <b id="total">0</b></p>
-<button onclick="loadPlayers()">Refresh</button>
-<button onclick="logout()">Logout</button>
+
+ <div class="card">
+  <h2>📊 Dashboard Overview</h2>
+
+  <p id="liveStatus" class="offline">● Connecting...</p>
+
+  <div class="stats">
+
+   <div class="stat">
+    <p>Total Players</p>
+    <h2 id="total">0</h2>
+   </div>
+
+   <div class="stat">
+    <p>Pending</p>
+    <h2 id="pending">0</h2>
+   </div>
+
+   <div class="stat">
+    <p>Approved</p>
+    <h2 id="approved">0</h2>
+   </div>
+
+   <div class="stat">
+    <p>Rejected</p>
+    <h2 id="rejected">0</h2>
+   </div>
+
+  </div>
+
+  <button onclick="loadPlayers()">Refresh Players</button>
+  <button class="logout" onclick="logout()">Logout</button>
+
+  <p id="message"></p>
+ </div>
+
+
+ <!-- SEARCH AND FILTER -->
+
+ <div class="card">
+  <h2>🔍 Search Players</h2>
+
+  <input
+   id="search"
+   type="text"
+   placeholder="Search name, UID, mobile or tournament..."
+   oninput="renderPlayers()"
+  >
+
+  <select id="statusFilter" onchange="renderPlayers()">
+   <option value="All">All Players</option>
+   <option value="Pending">Pending</option>
+   <option value="Approved">Approved</option>
+   <option value="Rejected">Rejected</option>
+  </select>
+
+  <select id="tournamentFilter" onchange="renderPlayers()">
+   <option value="All">All Tournaments</option>
+  </select>
+ </div>
+
+
+ <!-- PLAYER LIST -->
+
+ <div class="card">
+  <h2>👥 Player Management</h2>
+  <p id="resultCount">Loading players...</p>
+  <div id="players"></div>
+ </div>
+
 </div>
-<div id="players"></div>
 </div>
-</div>
+
 
 <script>
-const SUPABASE_URL = "https://peatduibvcekbeyojdjh.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBlYXRkdWlidmNla2JleW9qZGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNjk3ODAsImV4cCI6MjExMjg0NTc4MH0.5DofB8kaBFMMpX8KQkzOkchJmGHRZCtqvGQmCGGH1KM";
+
+// SUPABASE CONFIGURATION
+
+const SUPABASE_URL =
+"https://peatduibvcekbeyojdjh.supabase.co";
+
+const SUPABASE_ANON_KEY =
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJIUzI1NiIsInJlZiI6InBlYXRkdWlidmNla2JleW9qZGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNjk3ODAsImV4cCI6MjExMjg0NTc4MH0.5DofB8kaBFMMpX8KQkzOkchJmGHRZCtqvGQmCGGH1KM";
 
 const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_ANON_KEY
+ SUPABASE_URL,
+ SUPABASE_ANON_KEY
 );
 
-async function login(){
-  const email = document.getElementById("email").value;
-  const password = document.getElementById("password").value;
-  const msg = document.getElementById("message");
+let allPlayers = [];
+let realtimeChannel = null;
+let loading = false;
 
-  const {error} = await db.auth.signInWithPassword({
-    email, password
-  });
 
-  if(error){
-    msg.textContent = error.message;
-    return;
-  }
+// MESSAGE
 
-  await checkLogin();
+function message(text){
+ document.getElementById("message").textContent = text;
 }
+
+
+// LOGIN
+
+async function login(){
+
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ if(!email || !password){
+  message("Email aur password bharo.");
+  return;
+ }
+
+ message("Logging in...");
+
+ const {data,error} = await db.auth.signInWithPassword({
+  email,
+  password
+ });
+
+ if(error){
+  message(error.message);
+  return;
+ }
+
+ await checkLogin();
+}
+
+
+// CHECK LOGIN
 
 async function checkLogin(){
-  const {data:{user}} = await db.auth.getUser();
 
-  if(!user){
-    document.getElementById("login").classList.remove("hidden");
-    document.getElementById("dashboard").classList.add("hidden");
-    return;
-  }
+ const {data,error} = await db.auth.getUser();
 
-  document.getElementById("login").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  await loadPlayers();
+ if(error || !data.user){
+
+  document.getElementById("login").classList.remove("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+
+  return;
+ }
+
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+
+ await loadPlayers();
+
+ startAdminRealtime();
 }
 
-function safe(value){
-  const div=document.createElement("div");
-  div.textContent=value ?? "";
-  return div.innerHTML;
-}
+
+// LOAD PLAYERS
 
 async function loadPlayers(){
+
+ if(loading) return;
+
+ loading = true;
+
+ const list = document.getElementById("players");
+ list.textContent = "Loading players...";
+
+ try{
+
   const {data,error} = await db
-    .from("registrations")
-    .select("*")
-    .order("created_at",{ascending:false});
+   .from("registrations")
+   .select("*")
+   .order("created_at",{ascending:false});
 
   if(error){
-    alert("Error: "+error.message);
-    return;
+   list.textContent = "Error: " + error.message;
+   return;
   }
 
-  document.getElementById("total").textContent=data.length;
-  const list=document.getElementById("players");
-  list.innerHTML="";
+  allPlayers = data || [];
 
-  data.forEach(p=>{
-    const item=document.createElement("div");
-    item.className="player";
-    item.innerHTML=`
-      <h3>${safe(p.player_name)}</h3>
-      <p>Free Fire UID: ${safe(p.ff_uid)}</p>
-      <p>Mobile: ${safe(p.phone)}</p>
-      <p>Tournament: ${safe(p.tournament)}</p>
-      <p>Status: <b>${safe(p.status || "Pending")}</b></p>
-      <button class="approve">Approve</button>
-      <button class="reject">Reject</button>
-    `;
+  updateStats();
+  updateTournamentFilter();
+  renderPlayers();
 
-    item.querySelector(".approve").onclick=()=>updateStatus(p.id,"Approved");
-    item.querySelector(".reject").onclick=()=>updateStatus(p.id,"Rejected");
-    list.appendChild(item);
-  });
+ }catch(error){
+
+  list.textContent = error.message;
+
+ }finally{
+
+  loading = false;
+
+ }
+
 }
+
+
+// UPDATE STATISTICS
+
+function updateStats(){
+
+ const total = allPlayers.length;
+
+ const pendingCount = allPlayers.filter(
+  p => String(p.status || "Pending").toLowerCase() === "pending"
+ ).length;
+
+ const approvedCount = allPlayers.filter(
+  p => String(p.status || "").toLowerCase() === "approved"
+ ).length;
+
+ const rejectedCount = allPlayers.filter(
+  p => String(p.status || "").toLowerCase() === "rejected"
+ ).length;
+
+ document.getElementById("total").textContent = total;
+ document.getElementById("pending").textContent = pendingCount;
+ document.getElementById("approved").textContent = approvedCount;
+ document.getElementById("rejected").textContent = rejectedCount;
+
+}
+
+
+// TOURNAMENT FILTER
+
+function updateTournamentFilter(){
+
+ const select = document.getElementById("tournamentFilter");
+ const previous = select.value;
+
+ const tournaments = [
+  ...new Set(
+   allPlayers.map(p => p.tournament).filter(Boolean)
+  )
+ ];
+
+ select.replaceChildren();
+
+ const allOption = document.createElement("option");
+ allOption.value = "All";
+ allOption.textContent = "All Tournaments";
+ select.appendChild(allOption);
+
+ tournaments.forEach(name=>{
+
+  const option = document.createElement("option");
+  option.value = name;
+  option.textContent = name;
+
+  select.appendChild(option);
+
+ });
+
+ if(tournaments.includes(previous)){
+  select.value = previous;
+ }
+
+}
+
+
+// SEARCH AND FILTER
+
+function renderPlayers(){
+
+ const search = document.getElementById("search").value.toLowerCase().trim();
+
+ const statusFilter = document.getElementById("statusFilter").value;
+
+ const tournamentFilter = document.getElementById("tournamentFilter").value;
+
+ const filtered = allPlayers.filter(p=>{
+
+  const text = [
+   p.player_name,
+   p.ff_uid,
+   p.phone,
+   p.tournament
+  ].join(" ").toLowerCase();
+
+  const matchesSearch = text.includes(search);
+
+  const status = String(p.status || "Pending");
+
+  const matchesStatus =
+   statusFilter === "All" ||
+   status.toLowerCase() === statusFilter.toLowerCase();
+
+  const matchesTournament =
+   tournamentFilter === "All" ||
+   p.tournament === tournamentFilter;
+
+  return matchesSearch && matchesStatus && matchesTournament;
+
+ });
+
+ const list = document.getElementById("players");
+ list.replaceChildren();
+
+ document.getElementById("resultCount").textContent =
+  "Showing " + filtered.length + " of " + allPlayers.length + " players";
+
+ if(filtered.length === 0){
+
+  list.textContent = "No players found.";
+  return;
+
+ }
+
+ filtered.forEach(p=>{
+
+  const item = document.createElement("div");
+  item.className = "player";
+
+  const heading = document.createElement("h3");
+  heading.textContent = p.player_name || "Unknown Player";
+
+  const uid = document.createElement("p");
+  uid.textContent = "Free Fire UID: " + (p.ff_uid || "Not available");
+
+  const phone = document.createElement("p");
+  phone.textContent = "Mobile: " + (p.phone || "Not available");
+
+  const tournament = document.createElement("p");
+  tournament.textContent = "Tournament: " + (p.tournament || "Not available");
+
+  const email = document.createElement("p");
+  email.textContent = "User ID: " + (p.user_id || "Not available");
+
+  const statusText = String(p.status || "Pending");
+  const normalized = statusText.toLowerCase();
+
+  const badge = document.createElement("span");
+
+  badge.className = "badge " +
+   (normalized === "approved" ? "approved" :
+    normalized === "rejected" ? "rejectedBadge" : "pending");
+
+  badge.textContent = "Status: " + statusText;
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  const approve = document.createElement("button");
+  approve.textContent = "✓ Approve";
+  approve.onclick = ()=>updateStatus(p.id,"Approved");
+
+  const reject = document.createElement("button");
+  reject.textContent = "✕ Reject";
+  reject.className = "reject";
+  reject.onclick = ()=>updateStatus(p.id,"Rejected");
+
+  actions.append(approve,reject);
+
+  item.append(
+   heading,
+   uid,
+   phone,
+   tournament,
+   email,
+   badge,
+   actions
+  );
+
+  list.appendChild(item);
+
+ });
+
+}
+
+
+// UPDATE STATUS
 
 async function updateStatus(id,status){
-  const {error}=await db
-    .from("registrations")
-    .update({status})
-    .eq("id",id);
 
-  if(error){
-    alert(error.message);
-    return;
-  }
+ if(!id){
+  alert("Player ID missing.");
+  return;
+ }
 
-  alert("Status updated!");
-  await loadPlayers();
+ const confirmed = confirm(
+  "Are you sure you want to set status to " + status + "?"
+ );
+
+ if(!confirmed) return;
+
+ const {error} = await db
+  .from("registrations")
+  .update({status:status})
+  .eq("id",id);
+
+ if(error){
+
+  alert("Update failed: " + error.message);
+  return;
+
+ }
+
+ message("Player status updated successfully!");
+
+ await loadPlayers();
+
 }
+
+
+// ADMIN LIVE UPDATES
+
+function startAdminRealtime(){
+
+ if(realtimeChannel){
+  db.removeChannel(realtimeChannel);
+  realtimeChannel = null;
+ }
+
+ realtimeChannel = db
+  .channel("admin-registration-updates")
+
+  .on(
+   "postgres_changes",
+   {
+    event:"*",
+    schema:"public",
+    table:"registrations"
+   },
+   async (payload)=>{
+
+    console.log("Registration update:",payload.eventType);
+
+    await loadPlayers();
+
+   }
+  )
+
+  .subscribe((status)=>{
+
+   const live = document.getElementById("liveStatus");
+
+   if(status === "SUBSCRIBED"){
+
+    live.textContent = "● Live Dashboard Connected";
+    live.className = "live";
+
+   }else if(
+    status === "CHANNEL_ERROR" ||
+    status === "TIMED_OUT" ||
+    status === "CLOSED"
+   ){
+
+    live.textContent = "● Live connection unavailable";
+    live.className = "offline";
+
+   }
+
+  });
+
+}
+
+
+// LOGOUT
 
 async function logout(){
-  await db.auth.signOut();
-  location.reload();
+
+ if(realtimeChannel){
+  await db.removeChannel(realtimeChannel);
+  realtimeChannel = null;
+ }
+
+ await db.auth.signOut();
+
+ location.reload();
+
 }
 
+
+// AUTH LISTENER
+
+db.auth.onAuthStateChange((event,session)=>{
+
+ if(event === "SIGNED_OUT"){
+
+  if(realtimeChannel){
+   db.removeChannel(realtimeChannel);
+   realtimeChannel = null;
+  }
+
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+
+ }
+
+});
+
+
+// START
+
 checkLogin();
+
 </script>
 </body>
 </html>
+
