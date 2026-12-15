@@ -1,493 +1,320 @@
 
   
+
+  
+  
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rusher Arena - Player</title>
-
+<title>Rusher Arena Player</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 *{box-sizing:border-box}
-
 body{
- margin:0;
- background:#101522;
- color:white;
- font-family:Arial,sans-serif;
- padding:20px;
+  margin:0;
+  padding:20px;
+  background:#101522;
+  color:white;
+  font-family:Arial,sans-serif;
 }
-
-.card{
- max-width:500px;
- margin:30px auto;
- background:#1b2435;
- padding:25px;
- border-radius:15px;
- border:1px solid #34415a;
+.container{
+  max-width:440px;
+  margin:35px auto;
+  padding:25px;
+  background:#1b2435;
+  border-radius:15px;
 }
-
-h1,h2,h3{color:#ffb000}
-
+h1{text-align:center;color:#ffb52e}
+h2{text-align:center}
 input,select,button{
- width:100%;
- padding:14px;
- margin-top:14px;
- border:0;
- border-radius:8px;
- font-size:16px;
+  width:100%;
+  padding:13px;
+  margin:9px 0;
+  border:0;
+  border-radius:8px;
+  font-size:15px;
 }
-
-input,select{
- background:#101522;
- color:white;
- border:1px solid #46536a;
-}
-
+input,select{background:#fff;color:#111}
 button{
- background:#ffb000;
- color:#111;
- font-weight:bold;
- cursor:pointer;
+  background:#ffb52e;
+  color:#111;
+  font-weight:bold;
+  cursor:pointer;
 }
-
-button:disabled{
- opacity:.5;
- cursor:not-allowed;
+button:disabled{opacity:.5}
+.secondary{background:#34435c;color:white}
+.hidden{display:none}
+.message{
+  margin-top:12px;
+  padding:10px;
+  border-radius:7px;
+  background:#26354b;
+  overflow-wrap:anywhere;
 }
-
-#dashboard{display:none}
-
-#message{
- color:#ffb000;
- text-align:center;
-}
-
-#regMessage{
- color:#48e6a0;
- overflow-wrap:anywhere;
-}
-
-.status{color:#48e6a0}
-
-.tournament{
- background:#101522;
- padding:15px;
- border-radius:10px;
- margin:15px 0;
-}
-
-footer{
- text-align:center;
- color:#aaa;
- margin-top:25px;
-}
+.small{text-align:center;color:#c5ccda;font-size:14px}
 </style>
 </head>
 
 <body>
 
-<div class="card">
+<div class="container">
+<h1>RUSHER ARENA</h1>
+<p class="small">Solo Tournament Player Portal</p>
 
-<h1>🔥 RUSHER ARENA</h1>
-<p id="message">Player Login / Signup</p>
+<!-- AUTH SECTION -->
+<div id="authSection">
+  <h2>Player Account</h2>
 
-<!-- AUTHENTICATION -->
+  <input id="email" type="email" placeholder="Email address">
+  <input id="password" type="password" placeholder="Password">
 
-<div id="auth">
+  <button id="loginBtn" onclick="login()">Login</button>
+  <button id="signupBtn" class="secondary" onclick="signup()">Create Account</button>
 
-<input
- id="email"
- type="email"
- placeholder="Email Address"
- autocomplete="email"
- required
->
-
-<input
- id="password"
- type="password"
- placeholder="Password"
- autocomplete="current-password"
- required
->
-
-<button id="signupBtn" onclick="signup()">
-CREATE ACCOUNT
-</button>
-
-<button id="loginBtn" onclick="login()">
-LOGIN
-</button>
-
+  <div id="authMessage" class="message hidden"></div>
 </div>
 
-<!-- PLAYER DASHBOARD -->
+<!-- DASHBOARD SECTION -->
+<div id="dashboardSection" class="hidden">
+  <h2>Player Dashboard</h2>
 
-<div id="dashboard">
+  <p>Logged in as:</p>
+  <p id="playerEmail"></p>
 
-<h2>Player Dashboard</h2>
+  <hr>
 
-<p>Welcome, Player!</p>
+  <h2>Register for Tournament</h2>
 
-<p id="playerEmail"></p>
+  <form id="registrationForm">
+    <input id="playerName" type="text"
+      placeholder="Player Name" required>
 
-<p class="status">● Your account is active.</p>
+    <input id="ffUid" type="text"
+      placeholder="Free Fire UID" required>
 
-<hr>
+    <input id="phone" type="tel"
+      placeholder="Mobile Number" required>
 
-<div class="tournament">
+    <select id="tournament" required>
+      <option value="Rusher Arena - Solo Tournament">
+        Rusher Arena - Solo Tournament
+      </option>
+    </select>
 
-<h2>🏆 Rusher Arena</h2>
+    <button id="registerBtn" type="submit">
+      Submit Registration
+    </button>
+  </form>
 
-<h3>Solo Tournament</h3>
+  <div id="registrationMessage" class="message hidden"></div>
 
-<p>Mode: Solo</p>
-<p>Status: Open</p>
-
+  <button class="secondary" onclick="logout()">Logout</button>
 </div>
-
-<h2>📝 Tournament Registration</h2>
-
-<form id="regForm">
-
-<input
- id="name"
- type="text"
- placeholder="Player Name"
- maxlength="60"
- required
->
-
-<input
- id="uid"
- type="text"
- placeholder="Free Fire UID"
- maxlength="30"
- required
->
-
-<input
- id="phone"
- type="tel"
- placeholder="Mobile Number"
- maxlength="15"
- required
->
-
-<select id="mode" required>
-<option value="Rusher Arena - Solo Tournament">
-Rusher Arena - Solo Tournament
-</option>
-</select>
-
-<button id="registerBtn" type="submit">
-REGISTER NOW
-</button>
-
-</form>
-
-<p id="regMessage"></p>
-
-<button onclick="logout()">LOGOUT</button>
-
-</div>
-
-<footer>
-© 2026 Rusher Arena
-</footer>
 
 </div>
 
 <script>
-
-// SUPABASE CONFIGURATION
-
 const SUPABASE_URL =
-"https://peatduibvcekbeyojdjh.supabase.co";
+  "https://peatduibvcekbeyojdjh.supabase.co";
 
-const SUPABASE_ANON_KEY = "sb_publishable_XjkBm1pmLCuzMQ4RuQmrfw_bbBg7omY";
-
-const db = supabase.createClient(
- SUPABASE_URL,
- SUPABASE_ANON_KEY,
- {
-  auth:{
-   persistSession:true,
-   autoRefreshToken:true,
-   detectSessionInUrl:true
-  }
- }
-);
-
-// EXISTING TOURNAMENT ID
+const SUPABASE_ANON_KEY =
+  "sb_publishable_XjkBm1pmLCuzMQ4RuQmrfw_bbBg7omY";
 
 const TOURNAMENT_ID =
-"ba268920-0a18-4144-b759-8eca794f588e";
+  "ba268920-0a18-4144-b759-8eca794f588e";
 
-function msg(text){
- document.getElementById("message").innerText=text;
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+const authSection = document.getElementById("authSection");
+const dashboardSection = document.getElementById("dashboardSection");
+
+function showMessage(id, message) {
+  const box = document.getElementById(id);
+  box.textContent = message;
+  box.classList.remove("hidden");
 }
 
-// SHOW DASHBOARD
-
-function showDashboard(user){
-
- document.getElementById("auth").style.display="none";
-
- document.getElementById("dashboard").style.display="block";
-
- document.getElementById("playerEmail").innerText =
- user.email || "";
-
- msg("Welcome to Rusher Arena!");
+function showDashboard(user) {
+  authSection.classList.add("hidden");
+  dashboardSection.classList.remove("hidden");
+  document.getElementById("playerEmail").textContent = user.email || "";
 }
 
-// SHOW LOGIN
-
-function showLogin(){
-
- document.getElementById("auth").style.display="block";
-
- document.getElementById("dashboard").style.display="none";
+function showLogin() {
+  dashboardSection.classList.add("hidden");
+  authSection.classList.remove("hidden");
 }
 
-// SIGNUP
+async function signup() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const button = document.getElementById("signupBtn");
 
-async function signup(){
-
- const email =
- document.getElementById("email").value.trim();
-
- const password =
- document.getElementById("password").value;
-
- if(!email || password.length<6){
-  msg("Enter valid email and password (minimum 6 characters)");
-  return;
- }
-
- const button=document.getElementById("signupBtn");
- button.disabled=true;
-
- msg("Creating account...");
-
- try{
-
-  const {data,error}=await db.auth.signUp({
-   email:email,
-   password:password
-  });
-
-  if(error) throw error;
-
-  if(data.session && data.user){
-   showDashboard(data.user);
-  }else{
-   msg("Account created! Please verify your email, then login.");
+  if (!email || !password) {
+    showMessage("authMessage", "Email aur password bharo.");
+    return;
   }
 
- }catch(error){
+  if (password.length < 6) {
+    showMessage("authMessage", "Password kam se kam 6 characters ka hona chahiye.");
+    return;
+  }
 
-  msg("Signup failed: "+error.message);
+  button.disabled = true;
+  button.textContent = "Creating account...";
 
- }finally{
+  try {
+    const { data, error } = await db.auth.signUp({
+      email,
+      password
+    });
 
-  button.disabled=false;
+    if (error) throw error;
 
- }
-
+    if (data.session) {
+      showDashboard(data.session.user);
+    } else {
+      showMessage(
+        "authMessage",
+        "Account create ho gaya. Email confirmation required ho sakta hai. Email verify karke login karo."
+      );
+    }
+  } catch (error) {
+    showMessage("authMessage", "Signup failed: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Create Account";
+  }
 }
 
-// LOGIN
+async function login() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const button = document.getElementById("loginBtn");
 
-async function login(){
+  if (!email || !password) {
+    showMessage("authMessage", "Email aur password bharo.");
+    return;
+  }
 
- const email =
- document.getElementById("email").value.trim();
+  button.disabled = true;
+  button.textContent = "Logging in...";
 
- const password =
- document.getElementById("password").value;
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
- if(!email || !password){
-  msg("Enter email and password");
-  return;
- }
+    if (error) throw error;
 
- const button=document.getElementById("loginBtn");
- button.disabled=true;
-
- msg("Logging in...");
-
- try{
-
-  const {data,error}=await db.auth.signInWithPassword({
-   email:email,
-   password:password
-  });
-
-  if(error) throw error;
-
-  showDashboard(data.user);
-
- }catch(error){
-
-  msg("Login failed: "+error.message);
-
- }finally{
-
-  button.disabled=false;
-
- }
-
+    showDashboard(data.user);
+  } catch (error) {
+    showMessage("authMessage", "Login failed: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Login";
+  }
 }
 
-// REGISTRATION
+async function logout() {
+  const { error } = await db.auth.signOut();
 
-document.getElementById("regForm")
-.addEventListener("submit",async function(e){
-
- e.preventDefault();
-
- const button=document.getElementById("registerBtn");
-
- const result=document.getElementById("regMessage");
-
- button.disabled=true;
-
- result.innerText="Submitting registration...";
-
- try{
-
-  // CHECK AUTHENTICATED SESSION
-
-  const {data,error:authError} =
-  await db.auth.getSession();
-
-  if(authError){
-   throw new Error("Authentication: "+authError.message);
+  if (error) {
+    alert("Logout failed: " + error.message);
+    return;
   }
-
-  const session=data.session;
-
-  if(!session || !session.user){
-   throw new Error("Session missing. Please login again.");
-  }
-
-  // PLAYER DETAILS
-
-  const player={
-
-   tournament_id:TOURNAMENT_ID,
-
-   player_name:
-   document.getElementById("name").value.trim(),
-
-   ff_uid:
-   document.getElementById("uid").value.trim(),
-
-   phone:
-   document.getElementById("phone").value.trim(),
-
-   tournament:
-   document.getElementById("mode").value,
-
-   status:"Pending"
-
-  };
-
-  if(!player.player_name || !player.ff_uid || !player.phone){
-   throw new Error("Please fill all details.");
-  }
-
-  // INSERT INTO SUPABASE
-  // Supabase client automatically attaches
-  // the current authenticated access token.
-
-  const {data:sessionData}=await db.auth.getSession();
-
-const player={
-  tournament_id: TOURNAMENT_ID,
-  player_name: name,
-  ff_uid: uid,
-  phone: phone,
-  user_id: sessionData.session.user.id,
-  status: "Pending"
-};
-
-const {data,error:registrationError}=await db
-  .from("registrations")
-  .insert(player)
-  .select();
-
-  if(error){
-   throw new Error(error.message);
-  }
-
-  result.innerText =
-  "Registration successful! Status: Pending.";
-
-  this.reset();
-
- }catch(error){
-
-  result.innerText =
-  "Registration failed: "+error.message;
-
-  console.error("Registration error:",error);
-
- }finally{
-
-  button.disabled=false;
-
- }
-
-});
-
-// LOGOUT
-
-async function logout(){
-
- const {error}=await db.auth.signOut();
-
- if(error){
-  msg(error.message);
-  return;
- }
-
- location.reload();
-
-}
-
-// RESTORE EXISTING LOGIN SESSION
-
-async function initialize(){
-
- try{
-
-  const {data,error}=await db.auth.getSession();
-
-  if(error) throw error;
-
-  if(data.session){
-   showDashboard(data.session.user);
-  }else{
-   showLogin();
-  }
-
- }catch(error){
 
   showLogin();
-  msg("Session error: "+error.message);
-
- }
-
 }
 
-initialize();
+document.getElementById("registrationForm")
+.addEventListener("submit", async function(event) {
+  event.preventDefault();
 
+  const button = document.getElementById("registerBtn");
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const session = sessionData.session;
+
+    if (!session || !session.user) {
+      throw new Error("Session nahi mili. Dobara login karo.");
+    }
+
+    const player = {
+      user_id: session.user.id,
+      tournament_id: TOURNAMENT_ID,
+      player_name: document.getElementById("playerName").value.trim(),
+      ff_uid: document.getElementById("ffUid").value.trim(),
+      phone: document.getElementById("phone").value.trim(),
+      tournament: document.getElementById("tournament").value,
+      status: "Pending"
+    };
+
+    if (!player.player_name || !player.ff_uid || !player.phone) {
+      throw new Error("Saari details bharo.");
+    }
+
+    const { error } = await db
+      .from("registrations")
+      .insert(player);
+
+    if (error) throw error;
+
+    showMessage(
+      "registrationMessage",
+      "Registration successfully submit ho gaya!"
+    );
+
+    this.reset();
+
+  } catch (error) {
+    showMessage(
+      "registrationMessage",
+      "Registration failed: " + error.message
+    );
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit Registration";
+  }
+});
+
+// Check existing login session
+async function checkSession() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    showMessage("authMessage", error.message);
+    return;
+  }
+
+  if (data.session) {
+    showDashboard(data.session.user);
+  }
+}
+
+checkSession();
+
+db.auth.onAuthStateChange((event, session) => {
+  if (session) {
+    showDashboard(session.user);
+  } else if (event === "SIGNED_OUT") {
+    showLogin();
+  }
+});
 </script>
 
 </body>
