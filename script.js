@@ -4,7 +4,7 @@ const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 
 async function registerPlayer(player) {
   const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/registrations`,
+    `${SUPABASE_URL}registrations`,
     {
       method: "POST",
       headers: {
