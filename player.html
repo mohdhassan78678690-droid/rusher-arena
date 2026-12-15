@@ -4,6 +4,7 @@
   
   
 
+   
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -54,7 +55,11 @@ button{
 .secondary{background:#34445e;color:white}
 .logout{background:#e74c3c;color:white}
 .hidden{display:none}
-.message{margin-top:12px;color:#ffd166;overflow-wrap:anywhere}
+.message{
+ margin-top:12px;
+ color:#ffd166;
+ overflow-wrap:anywhere;
+}
 .status{
  display:inline-block;
  padding:7px 12px;
@@ -81,20 +86,31 @@ button{
  overflow-wrap:anywhere;
 }
 .small{color:#b8c4d6;font-size:13px}
+.live{
+ color:#54e39a;
+ font-size:13px;
+}
+.offline{
+ color:#ffbd59;
+ font-size:13px;
+}
 a{color:#ffca55}
 </style>
 </head>
 
 <body>
+
 <div class="container">
 
 <h1>🔥 RUSHER ARENA</h1>
 
+<!-- LOGIN / SIGNUP -->
+
 <div class="card" id="authBox">
  <h2>Player Login / Signup</h2>
 
- <input type="email" id="email" placeholder="Enter Email" required>
- <input type="password" id="password" placeholder="Enter Password" minlength="6" required>
+ <input type="email" id="email" placeholder="Enter Email">
+ <input type="password" id="password" placeholder="Enter Password" minlength="6">
 
  <button onclick="login()">Login</button>
  <button class="secondary" onclick="signup()">Create Account</button>
@@ -103,11 +119,14 @@ a{color:#ffca55}
  <p class="small">Signup ke baad email confirmation maangi ja sakti hai.</p>
 </div>
 
+<!-- PLAYER DASHBOARD -->
+
 <div id="dashboard" class="hidden">
 
  <div class="card">
   <h2>👤 Player Dashboard</h2>
   <p>Logged in as: <span id="userEmail"></span></p>
+  <p id="liveStatus" class="offline">● Connecting to live updates...</p>
   <button class="logout" onclick="logout()">Logout</button>
  </div>
 
@@ -132,7 +151,11 @@ a{color:#ffca55}
 </div>
 
 <script>
+
+// SUPABASE CONFIGURATION
+
 const SUPABASE_URL = "https://peatduibvcekbeyojdjh.supabase.co";
+
 const SUPABASE_KEY = "sb_publishable_XjkBm1pmLCuzMQ4RuQmrfw_bbBg7omY";
 
 const db = window.supabase.createClient(
@@ -141,12 +164,21 @@ const db = window.supabase.createClient(
 );
 
 let currentUser = null;
+let realtimeChannel = null;
+let refreshInProgress = false;
+
+
+// MESSAGE
 
 function showMessage(id,message){
  document.getElementById(id).textContent = message;
 }
 
+
+// LOGIN
+
 async function login(){
+
  const email = document.getElementById("email").value.trim();
  const password = document.getElementById("password").value;
 
@@ -158,7 +190,8 @@ async function login(){
  showMessage("authMessage","Logging in...");
 
  const {data,error} = await db.auth.signInWithPassword({
-  email,password
+  email,
+  password
  });
 
  if(error){
@@ -169,7 +202,11 @@ async function login(){
  await showDashboard(data.user);
 }
 
+
+// SIGNUP
+
 async function signup(){
+
  const email = document.getElementById("email").value.trim();
  const password = document.getElementById("password").value;
 
@@ -186,7 +223,8 @@ async function signup(){
  showMessage("authMessage","Creating account...");
 
  const {data,error} = await db.auth.signUp({
-  email,password
+  email,
+  password
  });
 
  if(error){
@@ -197,11 +235,18 @@ async function signup(){
  if(data.session && data.user){
   await showDashboard(data.user);
  }else{
-  showMessage("authMessage","Account created! Email confirmation ke baad login karo.");
+  showMessage(
+   "authMessage",
+   "Account created! Email confirmation ke baad login karo."
+  );
  }
 }
 
+
+// CHECK SESSION
+
 async function checkSession(){
+
  const {data,error} = await db.auth.getSession();
 
  if(error){
@@ -214,7 +259,11 @@ async function checkSession(){
  }
 }
 
+
+// SHOW DASHBOARD
+
 async function showDashboard(user){
+
  if(!user) return;
 
  currentUser = user;
@@ -224,20 +273,38 @@ async function showDashboard(user){
  document.getElementById("userEmail").textContent = user.email;
 
  await loadMyRegistrations();
+
+ startLiveNotifications();
 }
 
+
+// LOGOUT
+
 async function logout(){
+
+ if(realtimeChannel){
+  await db.removeChannel(realtimeChannel);
+  realtimeChannel = null;
+ }
+
  await db.auth.signOut();
+
  currentUser = null;
 
  document.getElementById("dashboard").classList.add("hidden");
  document.getElementById("authBox").classList.remove("hidden");
+
  document.getElementById("registrationList").textContent = "";
  document.getElementById("notificationList").textContent = "No notifications yet.";
+
  showMessage("authMessage","You have logged out.");
 }
 
+
+// LOCAL STORAGE
+
 function safeRead(key,fallback){
+
  try{
   const value = localStorage.getItem(key);
   return value ? JSON.parse(value) : fallback;
@@ -246,27 +313,60 @@ function safeRead(key,fallback){
  }
 }
 
+
 function statusKey(userId){
  return "rusher_status_" + userId;
 }
+
 
 function notificationKey(userId){
  return "rusher_notifications_" + userId;
 }
 
+
 function getNotifications(userId){
  return safeRead(notificationKey(userId),[]);
 }
 
+
 function saveNotifications(userId,items){
- localStorage.setItem(notificationKey(userId),JSON.stringify(items));
+
+ try{
+  localStorage.setItem(
+   notificationKey(userId),
+   JSON.stringify(items)
+  );
+ }catch(error){
+  console.error("Notification storage error:",error);
+ }
 }
 
+
+// ADD NOTIFICATION
+
+function addNotification(userId,title,message){
+
+ const items = getNotifications(userId);
+
+ items.push({
+  title,
+  message,
+  date:new Date().toLocaleString()
+ });
+
+ saveNotifications(userId,items.slice(-50));
+}
+
+
+// RENDER NOTIFICATIONS
+
 function renderNotifications(){
+
  if(!currentUser) return;
 
  const list = getNotifications(currentUser.id);
  const box = document.getElementById("notificationList");
+
  box.replaceChildren();
 
  if(list.length === 0){
@@ -275,6 +375,7 @@ function renderNotifications(){
  }
 
  list.slice().reverse().forEach(item=>{
+
   const div = document.createElement("div");
   div.className = "notification";
 
@@ -290,38 +391,41 @@ function renderNotifications(){
 
   div.append(title,detail,date);
   box.appendChild(div);
+
  });
 }
 
+
+// CLEAR NOTIFICATIONS
+
 function clearNotifications(){
+
  if(!currentUser) return;
 
  saveNotifications(currentUser.id,[]);
  renderNotifications();
 }
 
-function addNotification(userId,title,message){
- const items = getNotifications(userId);
 
- items.push({
-  title,
-  message,
-  date:new Date().toLocaleString()
- });
-
- saveNotifications(userId,items.slice(-50));
-}
+// REGISTRATION UNIQUE KEY
 
 function makeRegistrationKey(item){
+
  return JSON.stringify([
   item.player_name || "",
   item.ff_uid || "",
   item.tournament || ""
  ]);
+
 }
 
+
+// DISPLAY REGISTRATIONS
+
 function displayRegistrations(data){
+
  const box = document.getElementById("registrationList");
+
  box.replaceChildren();
 
  if(!data || data.length === 0){
@@ -330,6 +434,7 @@ function displayRegistrations(data){
  }
 
  data.forEach(item=>{
+
   const div = document.createElement("div");
   div.className = "registration";
 
@@ -343,6 +448,7 @@ function displayRegistrations(data){
   tournament.textContent = "Tournament: " + (item.tournament || "Not available");
 
   const status = document.createElement("span");
+
   const value = String(item.status || "Pending");
   const normalized = value.toLowerCase();
 
@@ -353,72 +459,194 @@ function displayRegistrations(data){
   status.textContent = "Approval Status: " + value;
 
   div.append(heading,uid,tournament,status);
+
   box.appendChild(div);
+
  });
 }
+
+
+// LOAD REGISTRATIONS AND DETECT STATUS CHANGES
 
 async function loadMyRegistrations(){
- if(!currentUser) return;
 
- const box = document.getElementById("registrationList");
- box.textContent = "Loading registrations...";
+ if(!currentUser || refreshInProgress) return;
 
- const {data,error} = await db
-  .from("registrations")
-  .select("player_name,ff_uid,tournament,status")
-  .eq("user_id",currentUser.id);
-
- if(error){
-  box.textContent = "Error: " + error.message;
-  return;
- }
-
- displayRegistrations(data);
+ refreshInProgress = true;
 
  const userId = currentUser.id;
- const key = statusKey(userId);
- const previous = safeRead(key,null);
+ const box = document.getElementById("registrationList");
 
- const current = {};
+ box.textContent = "Loading registrations...";
 
- (data || []).forEach(item=>{
-  const id = makeRegistrationKey(item);
-  current[id] = item.status || "Pending";
- });
+ try{
 
- if(previous === null){
-  // First load: save baseline without generating notifications.
-  localStorage.setItem(key,JSON.stringify(current));
- }else{
-  Object.keys(current).forEach(id=>{
-   if(
-    Object.prototype.hasOwnProperty.call(previous,id) &&
-    previous[id] !== current[id]
-   ){
-    addNotification(
-     userId,
-     "Tournament Status Updated",
-     "Your approval status changed from " +
-     previous[id] + " to " + current[id] + "."
-    );
-   }
+  const {data,error} = await db
+   .from("registrations")
+   .select("player_name,ff_uid,tournament,status")
+   .eq("user_id",userId);
+
+  if(error){
+   box.textContent = "Error: " + error.message;
+   return;
+  }
+
+  if(!currentUser || currentUser.id !== userId) return;
+
+  displayRegistrations(data);
+
+  const key = statusKey(userId);
+  const previous = safeRead(key,null);
+
+  const current = {};
+
+  (data || []).forEach(item=>{
+
+   const id = makeRegistrationKey(item);
+   current[id] = item.status || "Pending";
+
   });
 
-  localStorage.setItem(key,JSON.stringify(current));
+  if(previous === null){
+
+   // First load: save baseline without notifications.
+
+   localStorage.setItem(key,JSON.stringify(current));
+
+  }else{
+
+   Object.keys(current).forEach(id=>{
+
+    if(
+     Object.prototype.hasOwnProperty.call(previous,id) &&
+     previous[id] !== current[id]
+    ){
+
+     addNotification(
+      userId,
+      "Tournament Status Updated",
+      "Your approval status changed from " +
+      previous[id] + " to " + current[id] + "."
+     );
+
+    }
+
+   });
+
+   localStorage.setItem(key,JSON.stringify(current));
+
+  }
+
+  renderNotifications();
+
+ }catch(error){
+
+  box.textContent = "Something went wrong: " + error.message;
+
+ }finally{
+
+  refreshInProgress = false;
+
  }
 
- renderNotifications();
 }
 
+
+// LIVE NOTIFICATIONS
+
+function startLiveNotifications(){
+
+ if(!currentUser) return;
+
+ // Remove old connection if it exists.
+
+ if(realtimeChannel){
+  db.removeChannel(realtimeChannel);
+  realtimeChannel = null;
+ }
+
+ const userId = currentUser.id;
+
+ document.getElementById("liveStatus").textContent =
+  "● Connecting to live updates...";
+
+ document.getElementById("liveStatus").className = "offline";
+
+ realtimeChannel = db
+  .channel("player-live-" + userId)
+
+  .on(
+   "postgres_changes",
+   {
+    event:"UPDATE",
+    schema:"public",
+    table:"registrations",
+    filter:"user_id=eq." + userId
+   },
+   async (payload)=>{
+
+    if(!currentUser || currentUser.id !== userId) return;
+
+    // Fetch latest status.
+    // Saved previous status is compared with new status.
+    // This also avoids duplicate notifications.
+
+    await loadMyRegistrations();
+
+   }
+  )
+
+  .subscribe((status)=>{
+
+   const live = document.getElementById("liveStatus");
+
+   if(status === "SUBSCRIBED"){
+
+    live.textContent = "● Live Notifications Connected";
+    live.className = "live";
+
+   }else if(
+    status === "CHANNEL_ERROR" ||
+    status === "TIMED_OUT" ||
+    status === "CLOSED"
+   ){
+
+    live.textContent = "● Live connection unavailable. Refresh the page.";
+    live.className = "offline";
+
+   }
+
+  });
+
+}
+
+
+// AUTH LISTENER
+
 db.auth.onAuthStateChange((event,session)=>{
+
  if(event === "SIGNED_OUT"){
+
+  if(realtimeChannel){
+   db.removeChannel(realtimeChannel);
+   realtimeChannel = null;
+  }
+
   currentUser = null;
+
   document.getElementById("dashboard").classList.add("hidden");
   document.getElementById("authBox").classList.remove("hidden");
+
  }
+
 });
 
+
+// START APP
+
 checkSession();
+
 </script>
+
 </body>
 </html>
