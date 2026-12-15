@@ -3,123 +3,557 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rusher Arena</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#090d18;color:white;
- font-family:Arial,sans-serif;
-}
-header{
- background:#111a2b;padding:22px;
- text-align:center;border-bottom:2px solid #ff8c00;
-}
-header h1{color:#ff9500;margin:0;font-size:29px}
-header p{color:#bbb}
-nav{display:flex;justify-content:center;gap:18px;padding:15px;flex-wrap:wrap}
-nav a{color:white;text-decoration:none}
-.hero{text-align:center;padding:45px 15px;background:linear-gradient(135deg,#18233b,#090d18)}
-.hero h2{font-size:32px;color:#ff9500}
-.btn{
- background:#ff8500;color:#111;padding:12px 20px;
- border:0;border-radius:7px;font-weight:bold;cursor:pointer;
-}
-.container{padding:20px;max-width:950px;margin:auto}
-.card{
- background:#151e30;padding:20px;margin:15px 0;
- border:1px solid #34415a;border-radius:12px;
-}
-.card h3{color:#ff9500}
-.tag{color:#48e6a0}
-input,select{
- width:100%;padding:13px;margin:8px 0;
- border:1px solid #46536a;border-radius:7px;
- background:#0c1423;color:white;
-}
-footer{text-align:center;padding:25px;color:#aaa}
+body{margin:0;background:#0b0e17;color:white;font-family:Arial}
+header{padding:17px;background:#151b29;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #30394b}
+.logo{font-size:21px;color:#ff4545;font-weight:bold}
+.container{max-width:850px;margin:auto;padding:16px;padding-bottom:100px}
+.card{background:#171f30;border:1px solid #303c52;border-radius:13px;padding:18px;margin:14px 0}
+h2{color:#ff5252}
+input,select{width:100%;padding:13px;margin:8px 0 15px;background:#222d40;color:white;border:1px solid #46536b;border-radius:8px}
+button{padding:12px 16px;background:#ff3e46;color:white;border:0;border-radius:8px;font-weight:bold;cursor:pointer;margin:4px}
+button:disabled{opacity:.5}
+.full{width:100%}
+.hidden{display:none!important}
+nav{position:fixed;bottom:0;left:0;right:0;background:#151b29;display:flex;justify-content:space-around;padding:10px 2px;border-top:1px solid #39445a;z-index:5}
+nav button{background:none;color:#ddd;font-size:12px;padding:8px}
+nav button.active{color:#ff5252}
+.hero{padding:28px;background:linear-gradient(135deg,#41151d,#171f30);border-radius:14px;margin-top:15px}
+.small{color:#aab5c8;font-size:13px}
+.player{background:#202c40;padding:15px;border-radius:10px;margin:12px 0;overflow-wrap:anywhere}
+.badge{display:inline-block;padding:6px 10px;border-radius:20px;background:#65501d;font-size:12px}
+.Approved{background:#176b43}
+.Rejected{background:#8b3030}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#28354a;padding:14px;border-radius:9px;text-align:center}
+.stat h2{margin:5px}
+.actions{display:flex;flex-wrap:wrap}
+.reject{background:#bd3038}
+.secondary{background:#34445e}
+#message,#authMessage{color:#ffd166}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
 
 <header>
-<h1>🔥 RUSHER ARENA</h1>
-<p>India's Gaming Tournament Platform</p>
+<div class="logo">🔥 RUSHER ARENA</div>
+<button id="headerLogout" class="hidden" onclick="logout()">Logout</button>
 </header>
-
-<nav>
-<a href="#home">Home</a>
-<a href="#tournaments">Tournaments</a>
-<a href="#register">Register</a>
-<a href="#admin">Admin</a>
-</nav>
-
-<section class="hero" id="home">
-<h2>DOMINATE THE BATTLE!</h2>
-<p>Join tournaments. Play with your squad. Win prizes.</p>
-<a href="#tournaments"><button class="btn">Explore Tournaments</button></a>
-</section>
 
 <div class="container">
 
-<h2 id="tournaments">🏆 Upcoming Tournaments</h2>
+<!-- AUTH -->
+<section id="auth">
+<div class="hero">
+<h1>RUSHER ARENA</h1>
+<p>Play. Compete. Conquer.</p>
+<p class="small">Your ultimate tournament platform.</p>
+</div>
+<div class="card">
+<h2 id="authTitle">Player Login</h2>
+<input id="email" type="email" placeholder="Email Address">
+<input id="password" type="password" placeholder="Password">
+<button class="full" id="authButton" onclick="authenticate()">Login</button>
+<p id="authMessage"></p>
+<p id="switchText" onclick="toggleAuth()" style="color:#ff5555;cursor:pointer">New player? Create account</p>
+</div>
+</section>
+
+<!-- PLAYER APP -->
+<section id="playerApp" class="hidden">
+
+<section id="home">
+<div class="hero">
+<h1>Welcome to Rusher Arena!</h1>
+<p>Ready to compete?</p>
+<button onclick="go('tournaments')">Explore Tournaments</button>
+</div>
+<div class="card">
+<h2>🏆 Compete With Players</h2>
+<p>Join tournaments and check your registration status.</p>
+</div>
+<div class="card">
+<h2>How to Play?</h2>
+<p>1. Choose a tournament.</p>
+<p>2. Fill your player details.</p>
+<p>3. Wait for admin approval.</p>
+</div>
+</section>
+
+<section id="tournaments" class="hidden">
+<h2>🏆 Tournaments</h2>
+<div id="tournamentList">Loading...</div>
+</section>
+
+<section id="register" class="hidden">
+<div class="card">
+<h2>Player Registration</h2>
+<p id="selectedTournament" class="small"></p>
+<input id="playerName" placeholder="Player Name">
+<input id="ffUid" placeholder="Free Fire UID">
+<input id="phone" type="tel" placeholder="Phone Number">
+<button class="full" onclick="registerPlayer()">Submit Registration</button>
+<p id="regMessage"></p>
+</div>
+</section>
+
+<section id="myregs" class="hidden">
+<h2>📋 My Registrations</h2>
+<button onclick="loadRegistrations()">Refresh Status</button>
+<div id="registrationList"></div>
+</section>
+
+<section id="profile" class="hidden">
+<div class="card">
+<h2>👤 My Profile</h2>
+<p id="profileEmail"></p>
+<p class="small">Rusher Arena Player Account</p>
+<button class="full" onclick="logout()">Logout</button>
+</div>
+</section>
+
+</section>
+
+<!-- ADMIN APP -->
+<section id="adminApp" class="hidden">
 
 <div class="card">
-<h3>Solo Battle</h3>
-<p>Mode: Solo</p>
-<p>Entry Fee: ₹20</p>
-<p>Prize Pool: ₹200</p>
-<p class="tag">Status: Open</p>
-<button class="btn" onclick="choose('Solo Battle')">Register Now</button>
+<h2>🔥 Admin Dashboard</h2>
+<p id="liveStatus">● Connecting...</p>
+<div class="stats">
+<div class="stat"><p>Total Players</p><h2 id="total">0</h2></div>
+<div class="stat"><p>Pending</p><h2 id="pending">0</h2></div>
+<div class="stat"><p>Approved</p><h2 id="approved">0</h2></div>
+<div class="stat"><p>Rejected</p><h2 id="rejected">0</h2></div>
+</div>
+<button onclick="loadPlayers()">Refresh Players</button>
+<button onclick="logout()" class="reject">Logout</button>
 </div>
 
 <div class="card">
-<h3>Duo Clash</h3>
-<p>Mode: Duo</p>
-<p>Entry Fee: ₹40</p>
-<p>Prize Pool: ₹400</p>
-<p class="tag">Status: Open</p>
-<button class="btn" onclick="choose('Duo Clash')">Register Now</button>
-</div>
-
-<div class="card">
-<h3>Squad Championship</h3>
-<p>Mode: Squad</p>
-<p>Entry Fee: ₹80</p>
-<p>Prize Pool: ₹800</p>
-<p class="tag">Status: Open</p>
-<button class="btn" onclick="choose('Squad Championship')">Register Now</button>
-</div>
-
-<div class="card" id="register">
-<h2>📝 Player Registration</h2>
-<form id="regForm">
-<input id="name" placeholder="Player Name" required>
-<input id="uid" placeholder="Free Fire UID" required>
-<input id="phone" type="tel" placeholder="Mobile Number" required>
-<select id="mode">
-<option>Solo Battle</option>
-<option>Duo Clash</option>
-<option>Squad Championship</option>
+<h2>🔍 Search Players</h2>
+<input id="search" placeholder="Search name, UID, phone..." oninput="renderPlayers()">
+<select id="statusFilter" onchange="renderPlayers()">
+<option value="All">All Players</option>
+<option>Pending</option>
+<option>Approved</option>
+<option>Rejected</option>
 </select>
-<button class="btn" type="submit">Submit Registration</button>
-</form>
-<p id="message"></p>
+<select id="tournamentFilter" onchange="renderPlayers()">
+<option value="All">All Tournaments</option>
+</select>
 </div>
 
-<div class="card" id="admin">
-<h2>🔐 Admin Dashboard (Demo)</h2>
-<p>Admin dashboard preview. Registrations are stored only on this device.</p>
-<button class="btn" onclick="showAdmin()">View Registrations</button>
-<div id="adminData"></div>
+<div class="card">
+<h2>👥 Player Management</h2>
+<p id="resultCount">Loading...</p>
+<div id="players"></div>
 </div>
 
+</section>
+
 </div>
 
-<footer>
-<p>© 2026 Rusher Arena | All Rights Reserved</p>
-</footer>
+<nav id="playerNav" class="hidden">
+<button onclick="go('home')" class="active">🏠<br>Home</button>
+<button onclick="go('tournaments')">🏆<br>Tournaments</button>
+<button onclick="go('myregs')">📋<br>My Games</button>
+<button onclick="go('profile')">👤<br>Profile</button>
+</nav>
 
-<script src="script.js"></script>
+<script>
+const SUPABASE_URL="https://peatduibvcekbeyojdjh.supabase.co";
+const SUPABASE_KEY="sb_publishable_XjkBm1pmLCuzMQ4RuQmrfw_bbBg7omQ";
+
+const ADMIN_UID="4d1b6d59-9a2a-44c7-87a9-3aa7122b722c";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser=null;
+let isSignup=false;
+let selectedId=null;
+let selectedName="";
+let allPlayers=[];
+let channel=null;
+let busy=false;
+
+function el(id){return document.getElementById(id)}
+function show(id){el(id).classList.remove("hidden")}
+function hide(id){el(id).classList.add("hidden")}
+
+function toggleAuth(){
+isSignup=!isSignup;
+el("authTitle").textContent=isSignup?"Create Player Account":"Player Login";
+el("authButton").textContent=isSignup?"Sign Up":"Login";
+el("switchText").textContent=isSignup?"Already registered? Login":"New player? Create account";
+el("authMessage").textContent="";
+}
+
+async function authenticate(){
+const email=el("email").value.trim();
+const password=el("password").value;
+if(!email||!password){
+el("authMessage").textContent="Enter email and password.";
+return;
+}
+el("authButton").disabled=true;
+el("authMessage").textContent="Please wait...";
+
+let result=isSignup
+?await db.auth.signUp({email,password})
+:await db.auth.signInWithPassword({email,password});
+
+el("authButton").disabled=false;
+
+if(result.error){
+el("authMessage").textContent=result.error.message;
+return;
+}
+
+if(isSignup&&!result.data.session){
+el("authMessage").textContent="Account created. Confirm your email, then login.";
+return;
+}
+
+await checkSession();
+}
+
+async function checkSession(){
+const {data,error}=await db.auth.getSession();
+if(error||!data.session){
+currentUser=null;
+return;
+}
+currentUser=data.session.user;
+await enterApp();
+}
+
+async function enterApp(){
+hide("auth");
+show("headerLogout");
+
+if(currentUser.id===ADMIN_UID){
+show("adminApp");
+hide("playerApp");
+hide("playerNav");
+await loadPlayers();
+startRealtime();
+}else{
+hide("adminApp");
+show("playerApp");
+show("playerNav");
+el("profileEmail").textContent=currentUser.email;
+go("home");
+}
+}
+
+function go(page){
+["home","tournaments","register","myregs","profile"].forEach(hide);
+show(page);
+document.querySelectorAll("#playerNav button").forEach(b=>b.classList.remove("active"));
+const index={home:0,tournaments:1,myregs:2,profile:3}[page];
+if(index!==undefined)el("playerNav").children[index].classList.add("active");
+if(page==="tournaments")loadTournaments();
+if(page==="myregs")loadRegistrations();
+}
+
+async function logout(){
+if(channel){
+await db.removeChannel(channel);
+channel=null;
+}
+await db.auth.signOut();
+currentUser=null;
+allPlayers=[];
+hide("adminApp");
+hide("playerApp");
+hide("playerNav");
+hide("headerLogout");
+show("auth");
+el("email").value="";
+el("password").value="";
+el("authMessage").textContent="Logged out successfully.";
+}
+
+function escapeHTML(v){
+return String(v??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+// PLAYER TOURNAMENTS
+
+async function loadTournaments(){
+const box=el("tournamentList");
+box.textContent="Loading tournaments...";
+const {data,error}=await db.from("tournaments").select("*");
+if(error){
+box.textContent="Error: "+error.message;
+return;
+}
+box.replaceChildren();
+if(!data||!data.length){
+box.textContent="No tournaments available.";
+return;
+}
+data.forEach(t=>{
+const div=document.createElement("div");
+div.className="card";
+const title=document.createElement("h3");
+title.textContent="🏆 "+(t.name||t.tournament_name||t.title||"Tournament");
+const desc=document.createElement("p");
+desc.textContent=t.description||"Join this tournament.";
+const btn=document.createElement("button");
+btn.textContent="Register Now";
+btn.onclick=()=>{
+if(!currentUser)return;
+selectedId=t.id;
+selectedName=title.textContent.replace("🏆 ","");
+el("selectedTournament").textContent="Tournament: "+selectedName;
+el("regMessage").textContent="";
+go("register");
+};
+div.append(title,desc,btn);
+box.appendChild(div);
+});
+}
+
+// PLAYER REGISTRATION
+
+async function registerPlayer(){
+const name=el("playerName").value.trim();
+const uid=el("ffUid").value.trim();
+const phone=el("phone").value.trim();
+
+if(!name||!uid||!phone||!selectedId){
+el("regMessage").textContent="Please fill all details and select a tournament.";
+return;
+}
+
+const btn=el("register").querySelector("button");
+btn.disabled=true;
+el("regMessage").textContent="Submitting...";
+
+const {error}=await db.from("registrations").insert({
+player_name:name,
+ff_uid:uid,
+phone:phone,
+tournament_id:selectedId,
+tournament:selectedName,
+user_id:currentUser.id,
+status:"Pending"
+});
+
+btn.disabled=false;
+
+if(error){
+el("regMessage").textContent="Registration failed: "+error.message;
+return;
+}
+
+el("regMessage").textContent="Registration submitted! Status: Pending.";
+el("playerName").value="";
+el("ffUid").value="";
+el("phone").value="";
+}
+
+// PLAYER REGISTRATION LIST
+
+async function loadRegistrations(){
+const box=el("registrationList");
+box.textContent="Loading...";
+const {data,error}=await db.from("registrations")
+.select("*").eq("user_id",currentUser.id)
+.order("created_at",{ascending:false});
+
+if(error){
+box.textContent="Error: "+error.message;
+return;
+}
+
+box.replaceChildren();
+
+if(!data||!data.length){
+box.textContent="No registrations found.";
+return;
+}
+
+data.forEach(r=>{
+const div=document.createElement("div");
+div.className="card";
+const title=document.createElement("h3");
+title.textContent=r.tournament||"Tournament";
+const name=document.createElement("p");
+name.textContent="Player: "+(r.player_name||"");
+const uid=document.createElement("p");
+uid.textContent="Free Fire UID: "+(r.ff_uid||"");
+const badge=document.createElement("span");
+badge.className="badge "+(r.status||"Pending");
+badge.textContent="Status: "+(r.status||"Pending");
+div.append(title,name,uid,badge);
+box.appendChild(div);
+});
+}
+
+// ADMIN PLAYER MANAGEMENT
+
+async function loadPlayers(){
+if(busy)return;
+busy=true;
+el("players").textContent="Loading players...";
+
+try{
+const {data,error}=await db.from("registrations")
+.select("*").order("created_at",{ascending:false});
+
+if(error){
+el("players").textContent="Error: "+error.message;
+return;
+}
+
+allPlayers=data||[];
+updateStats();
+updateTournamentFilter();
+renderPlayers();
+
+}catch(e){
+el("players").textContent=e.message;
+}finally{
+busy=false;
+}
+}
+
+function updateStats(){
+el("total").textContent=allPlayers.length;
+el("pending").textContent=allPlayers.filter(p=>(p.status||"Pending").toLowerCase()==="pending").length;
+el("approved").textContent=allPlayers.filter(p=>(p.status||"").toLowerCase()==="approved").length;
+el("rejected").textContent=allPlayers.filter(p=>(p.status||"").toLowerCase()==="rejected").length;
+}
+
+function updateTournamentFilter(){
+const select=el("tournamentFilter");
+const previous=select.value;
+select.replaceChildren();
+const option=document.createElement("option");
+option.value="All";
+option.textContent="All Tournaments";
+select.appendChild(option);
+
+[...new Set(allPlayers.map(p=>p.tournament).filter(Boolean))].forEach(name=>{
+const o=document.createElement("option");
+o.value=name;
+o.textContent=name;
+select.appendChild(o);
+});
+select.value=[...select.options].some(o=>o.value===previous)?previous:"All";
+}
+
+function renderPlayers(){
+const search=el("search").value.toLowerCase().trim();
+const status=el("statusFilter").value;
+const tournament=el("tournamentFilter").value;
+
+const filtered=allPlayers.filter(p=>{
+const text=[p.player_name,p.ff_uid,p.phone,p.tournament].join(" ").toLowerCase();
+return text.includes(search)&&
+(status==="All"||(p.status||"Pending").toLowerCase()===status.toLowerCase())&&
+(tournament==="All"||p.tournament===tournament);
+});
+
+el("resultCount").textContent="Showing "+filtered.length+" of "+allPlayers.length+" players";
+const list=el("players");
+list.replaceChildren();
+
+if(!filtered.length){
+list.textContent="No players found.";
+return;
+}
+
+filtered.forEach(p=>{
+const div=document.createElement("div");
+div.className="player";
+
+const h=document.createElement("h3");
+h.textContent=p.player_name||"Unknown Player";
+
+const details=document.createElement("p");
+details.textContent="UID: "+(p.ff_uid||"-")+" | Phone: "+(p.phone||"-");
+
+const tournamentText=document.createElement("p");
+tournamentText.textContent="Tournament: "+(p.tournament||"-");
+
+const badge=document.createElement("span");
+badge.className="badge "+(p.status||"Pending");
+badge.textContent="Status: "+(p.status||"Pending");
+
+const actions=document.createElement("div");
+actions.className="actions";
+
+const approve=document.createElement("button");
+approve.textContent="✓ Approve";
+approve.onclick=()=>updateStatus(p.id,"Approved");
+
+const reject=document.createElement("button");
+reject.textContent="✕ Reject";
+reject.className="reject";
+reject.onclick=()=>updateStatus(p.id,"Rejected");
+
+actions.append(approve,reject);
+div.append(h,details,tournamentText,badge,actions);
+list.appendChild(div);
+});
+}
+
+async function updateStatus(id,status){
+if(!confirm("Change status to "+status+"?"))return;
+
+const {error}=await db.from("registrations")
+.update({status}).eq("id",id);
+
+if(error){
+alert("Update failed: "+error.message);
+return;
+}
+alert("Status updated successfully!");
+await loadPlayers();
+}
+
+// ADMIN REALTIME
+
+function startRealtime(){
+if(channel)db.removeChannel(channel);
+
+channel=db.channel("rusher-admin-live")
+.on("postgres_changes",{
+event:"*",
+schema:"public",
+table:"registrations"
+},()=>{
+loadPlayers();
+})
+.subscribe(status=>{
+if(status==="SUBSCRIBED"){
+el("liveStatus").textContent="● Live Dashboard Connected";
+}else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+el("liveStatus").textContent="● Live connection unavailable";
+}
+});
+}
+
+// AUTH LISTENER
+
+db.auth.onAuthStateChange((event,session)=>{
+if(event==="SIGNED_OUT"){
+currentUser=null;
+}
+});
+
+checkSession();
+</script>
 </body>
 </html>
