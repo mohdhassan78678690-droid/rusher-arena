@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rusher Arena Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{margin:0;background:#101522;color:white;font-family:Arial;padding:20px}
+.container{max-width:900px;margin:auto}
+h1{color:#ffb52e}
+.card{background:#1c2638;padding:20px;border-radius:12px;margin:15px 0}
+input,button{padding:12px;margin:6px 0;border:0;border-radius:7px}
+input{width:95%;background:#303d52;color:white}
+button{cursor:pointer;background:#ffb52e;font-weight:bold}
+.reject{background:#ef5350;color:white}
+.hidden{display:none}
+.player{border:1px solid #46536a;padding:14px;margin:12px 0;border-radius:9px}
+small{color:#bdc7d8}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🔥 RUSHER ARENA</h1>
+<h2>Admin Dashboard</h2>
+
+<div class="card" id="login">
+<h3>Admin Login</h3>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="message"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<div class="card">
+<h2>Dashboard</h2>
+<p>Total Registrations: <b id="total">0</b></p>
+<button onclick="loadPlayers()">Refresh</button>
+<button onclick="logout()">Logout</button>
+</div>
+<div id="players"></div>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = "PASTE_YOUR_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "PASTE_YOUR_PUBLISHABLE_OR_ANON_KEY";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY
+);
+
+async function login(){
+  const email = document.getElementById("email").value;
+  const password = document.getElementById("password").value;
+  const msg = document.getElementById("message");
+
+  const {error} = await db.auth.signInWithPassword({
+    email, password
+  });
+
+  if(error){
+    msg.textContent = error.message;
+    return;
+  }
+
+  await checkLogin();
+}
+
+async function checkLogin(){
+  const {data:{user}} = await db.auth.getUser();
+
+  if(!user){
+    document.getElementById("login").classList.remove("hidden");
+    document.getElementById("dashboard").classList.add("hidden");
+    return;
+  }
+
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  await loadPlayers();
+}
+
+function safe(value){
+  const div=document.createElement("div");
+  div.textContent=value ?? "";
+  return div.innerHTML;
+}
+
+async function loadPlayers(){
+  const {data,error} = await db
+    .from("registrations")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    alert("Error: "+error.message);
+    return;
+  }
+
+  document.getElementById("total").textContent=data.length;
+  const list=document.getElementById("players");
+  list.innerHTML="";
+
+  data.forEach(p=>{
+    const item=document.createElement("div");
+    item.className="player";
+    item.innerHTML=`
+      <h3>${safe(p.player_name)}</h3>
+      <p>Free Fire UID: ${safe(p.ff_uid)}</p>
+      <p>Mobile: ${safe(p.phone)}</p>
+      <p>Tournament: ${safe(p.tournament)}</p>
+      <p>Status: <b>${safe(p.status || "Pending")}</b></p>
+      <button class="approve">Approve</button>
+      <button class="reject">Reject</button>
+    `;
+
+    item.querySelector(".approve").onclick=()=>updateStatus(p.id,"Approved");
+    item.querySelector(".reject").onclick=()=>updateStatus(p.id,"Rejected");
+    list.appendChild(item);
+  });
+}
+
+async function updateStatus(id,status){
+  const {error}=await db
+    .from("registrations")
+    .update({status})
+    .eq("id",id);
+
+  if(error){
+    alert(error.message);
+    return;
+  }
+
+  alert("Status updated!");
+  await loadPlayers();
+}
+
+async function logout(){
+  await db.auth.signOut();
+  location.reload();
+}
+
+checkLogin();
+</script>
+</body>
+</html>
