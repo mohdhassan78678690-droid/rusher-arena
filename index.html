@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#090d18">
 <title>Rusher Arena</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090d18;color:#fff;font-family:Arial,sans-serif}
@@ -16,7 +17,9 @@ nav{display:flex;gap:8px;flex-wrap:wrap;padding:12px}
 button{border:0;padding:12px 16px;border-radius:10px;background:#526fff;color:white;font-weight:bold;cursor:pointer}
 button:active{opacity:.7}
 .secondary{background:#273550}
-main{max-width:950px;margin:auto;padding:14px}
+.danger{background:#b83249}
+.success{background:#138b69}
+main{max-width:1100px;margin:auto;padding:14px}
 .hero,.card{background:#121e33;border:1px solid #263957;border-radius:17px;padding:20px;margin-bottom:15px}
 .hero{background:linear-gradient(130deg,#163b65,#171b39)}
 .hero h1{font-size:42px;margin:10px 0}
@@ -27,19 +30,31 @@ label{color:#cbd7ec;font-size:14px}
 button.full{width:100%}
 .page{display:none}
 .page.active{display:block}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .small{font-size:12px;color:#91a4c4}
 .status{color:#50dcff;margin:10px 0;overflow-wrap:anywhere}
 .item{background:#0c1729;padding:15px;border-radius:12px;margin:10px 0;border:1px solid #263957}
+.stat{background:linear-gradient(145deg,#152b49,#101a2d);padding:18px;border-radius:14px;border:1px solid #304866}
+.stat h2{font-size:30px;color:#52d9ff;margin:8px 0}
+.stat p{margin:0}
 .badge{background:#283c5d;padding:5px 10px;border-radius:20px;font-size:12px}
-table{width:100%;border-collapse:collapse;min-width:550px}
+table{width:100%;border-collapse:collapse;min-width:680px}
 td,th{padding:10px;border-bottom:1px solid #34415b;text-align:left;font-size:13px}
 .tablebox{overflow-x:auto}
 .hidden{display:none!important}
 footer{text-align:center;color:#7789a8;padding:25px}
-@media(max-width:500px){.hero h1{font-size:34px}header{gap:10px}nav button{flex:1}}
+.action-buttons{display:flex;gap:6px;flex-wrap:wrap}
+.action-buttons button{padding:9px 11px}
+.live-dot{display:inline-block;width:9px;height:9px;background:#24d69b;border-radius:50%;margin-right:7px}
+@media(max-width:500px){
+ .hero h1{font-size:34px}
+ header{gap:10px}
+ nav button{flex:1}
+ .stat h2{font-size:25px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -66,8 +81,14 @@ footer{text-align:center;color:#7789a8;padding:25px}
   <button onclick="page('tournaments')">Explore Tournaments →</button>
  </div>
  <div class="grid">
-  <div class="card"><h2 id="totalTournaments">0</h2><p>Available Tournaments</p></div>
-  <div class="card"><h2 id="accountStatus">Guest</h2><p>Account Status</p></div>
+  <div class="card">
+   <h2 id="totalTournaments">0</h2>
+   <p>Available Tournaments</p>
+  </div>
+  <div class="card">
+   <h2 id="accountStatus">Guest</h2>
+   <p>Account Status</p>
+  </div>
  </div>
 </section>
 
@@ -84,6 +105,7 @@ footer{text-align:center;color:#7789a8;padding:25px}
    </form>
    <div id="loginMessage" class="status"></div>
   </div>
+
   <div class="card">
    <h2>Create Account</h2>
    <form id="signupForm">
@@ -114,14 +136,18 @@ footer{text-align:center;color:#7789a8;padding:25px}
   <form id="registrationForm">
    <label>Player Name</label>
    <input id="playerName" maxlength="60" required>
+
    <label>Free Fire UID</label>
    <input id="ffUid" required inputmode="numeric">
+
    <label>Mobile Number</label>
    <input id="phone" required inputmode="tel">
+
    <label>Select Tournament</label>
    <select id="tournamentSelect" required>
     <option value="">Loading tournaments...</option>
    </select>
+
    <button class="full">Submit Registration</button>
   </form>
   <div id="registerMessage" class="status"></div>
@@ -136,35 +162,65 @@ footer{text-align:center;color:#7789a8;padding:25px}
  </div>
 </section>
 
+<!-- PROFESSIONAL ADMIN DASHBOARD -->
 <section id="admin" class="page">
- <div class="card">
-  <h2>⚡ Admin Control Centre</h2>
-  <p>Registration management</p>
-  <div class="grid">
-   <div class="item">Total Entries: <b id="entryCount">0</b></div>
-   <div class="item">Pending: <b id="pendingCount">0</b></div>
-  </div>
-  <button onclick="loadAdmin()">Refresh Data</button>
+
+ <div class="hero">
+  <p>RUSHER ARENA MANAGEMENT</p>
+  <h1>ADMIN CONTROL</h1>
+  <p>Manage players, tournaments and registrations.</p>
+  <p id="liveStatus"><span class="live-dot"></span>Connecting Live Updates...</p>
  </div>
+
+ <div class="grid">
+  <div class="stat">
+   <p>Total Registrations</p>
+   <h2 id="entryCount">0</h2>
+  </div>
+  <div class="stat">
+   <p>Pending Players</p>
+   <h2 id="pendingCount">0</h2>
+  </div>
+  <div class="stat">
+   <p>Approved Players</p>
+   <h2 id="approvedCount">0</h2>
+  </div>
+  <div class="stat">
+   <p>Rejected Players</p>
+   <h2 id="rejectedCount">0</h2>
+  </div>
+ </div>
+
  <div class="card">
-  <h2>Create Tournament</h2>
+  <h2>🏆 Tournament Player Counts</h2>
+  <div id="tournamentStats">Loading...</div>
+ </div>
+
+ <div class="card">
+  <h2>➕ Create Tournament</h2>
   <form id="createTournamentForm">
    <label>Tournament Name</label>
-   <input id="newTournamentName" required>
+   <input id="newTournamentName" maxlength="100" required>
+
    <label>Start Date</label>
    <input id="newTournamentDate" type="datetime-local" required>
+
    <button class="full">Create Tournament</button>
   </form>
   <div id="createMessage" class="status"></div>
  </div>
+
  <div class="card">
-  <h2>All Player Registrations</h2>
+  <h2>👥 All Player Registrations</h2>
+  <button onclick="loadAdmin()">Refresh Data</button>
   <div id="adminEntries" class="tablebox">Loading...</div>
   <div id="adminMessage" class="status"></div>
  </div>
+
 </section>
 
 </main>
+
 <footer>RUSHER ARENA © 2026</footer>
 
 <script>
@@ -172,23 +228,33 @@ footer{text-align:center;color:#7789a8;padding:25px}
 const SUPABASE_URL="https://peatduibvcekbeyojdjh.supabase.co";
 const SUPABASE_KEY="sb_publishable_XjkBm1pmLCuzMQ4RuQmrfw_bbBg7omY";
 
-// Replace with the actual admin user's Supabase Auth UUID.
 const ADMIN_UID="4d1b6d59-9a2a-44c7-87a9-3aa7122b722c";
 
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentUser=null;
 let tournaments=[];
+let adminRealtimeChannel=null;
+let realtimeStarted=false;
 
 const $=id=>document.getElementById(id);
+
 const admin=()=>currentUser && currentUser.id===ADMIN_UID;
 
 const safe=value=>String(value??"").replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ "&":"&amp;",
+ "<":"&lt;",
+ ">":"&gt;",
+ '"':"&quot;",
+ "'":"&#39;"
 }[c]));
 
 function message(id,text){
- if($(id)) $(id).textContent=text;
+ if($(id))$(id).textContent=text;
+}
+
+function tournamentName(t){
+ return t.name||t.tournament_name||t.title||"Tournament";
 }
 
 function page(name){
@@ -196,15 +262,19 @@ function page(name){
   alert("Admin access denied. Please login with the admin account.");
   return;
  }
+
  if(["register","my"].includes(name)&&!currentUser){
   alert("Please login first.");
   name="login";
  }
+
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  $(name).classList.add("active");
+
  if(name==="tournaments")loadTournaments();
  if(name==="my")loadMyEntries();
  if(name==="admin")loadAdmin();
+
  window.scrollTo(0,0);
 }
 
@@ -216,20 +286,30 @@ function updateUI(){
 
 async function loadSession(){
  const {data,error}=await db.auth.getSession();
+
  if(error)console.error(error);
+
  currentUser=data.session?.user||null;
  updateUI();
 }
 
 $("signupForm").addEventListener("submit",async e=>{
  e.preventDefault();
+
  message("signupMessage","Creating account...");
+
  const {data,error}=await db.auth.signUp({
   email:$("signupEmail").value.trim(),
   password:$("signupPassword").value
  });
- if(error){message("signupMessage",error.message);return;}
+
+ if(error){
+  message("signupMessage",error.message);
+  return;
+ }
+
  message("signupMessage","Account created. Check email if confirmation is required.");
+
  if(data.session){
   currentUser=data.user;
   updateUI();
@@ -239,21 +319,35 @@ $("signupForm").addEventListener("submit",async e=>{
 
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
+
  message("loginMessage","Logging in...");
+
  const {data,error}=await db.auth.signInWithPassword({
   email:$("loginEmail").value.trim(),
   password:$("loginPassword").value
  });
- if(error){message("loginMessage",error.message);return;}
+
+ if(error){
+  message("loginMessage",error.message);
+  return;
+ }
+
  currentUser=data.user;
  updateUI();
+
  message("loginMessage","Login successful!");
+
  page(admin()?"admin":"home");
 });
 
 async function logout(){
  const {error}=await db.auth.signOut();
- if(error){alert(error.message);return;}
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
  currentUser=null;
  updateUI();
  page("home");
@@ -261,11 +355,14 @@ async function logout(){
 
 async function loadTournaments(){
  const {data,error}=await db.from("tournaments").select("*");
+
  if(error){
   $("tournamentList").textContent=error.message;
   return;
  }
+
  tournaments=data||[];
+
  $("totalTournaments").textContent=tournaments.length;
 
  if(!tournaments.length){
@@ -277,7 +374,7 @@ async function loadTournaments(){
  $("tournamentList").innerHTML=tournaments.map(t=>`
   <div class="card">
    <span class="badge">LIVE ARENA</span>
-   <h2>${safe(t.name||t.tournament_name||t.title||"Tournament")}</h2>
+   <h2>${safe(tournamentName(t))}</h2>
    <p>${safe(t.description||"Join the competition.")}</p>
    <p>Start: ${safe(t.start_time||"To be announced")}</p>
    <button onclick="joinTournament('${safe(t.id)}')">Join Tournament</button>
@@ -286,7 +383,9 @@ async function loadTournaments(){
 
  $("tournamentSelect").innerHTML=
   "<option value=''>Select Tournament</option>"+
-  tournaments.map(t=>`<option value="${safe(t.id)}">${safe(t.name||t.tournament_name||t.title||"Tournament")}</option>`).join("");
+  tournaments.map(t=>`
+   <option value="${safe(t.id)}">${safe(tournamentName(t))}</option>
+  `).join("");
 }
 
 function joinTournament(id){
@@ -296,11 +395,19 @@ function joinTournament(id){
 
 $("registrationForm").addEventListener("submit",async e=>{
  e.preventDefault();
- if(!currentUser){page("login");return;}
+
+ if(!currentUser){
+  page("login");
+  return;
+ }
 
  const id=$("tournamentSelect").value;
  const t=tournaments.find(x=>x.id===id);
- if(!t){message("registerMessage","Select a valid tournament.");return;}
+
+ if(!t){
+  message("registerMessage","Select a valid tournament.");
+  return;
+ }
 
  message("registerMessage","Submitting registration...");
 
@@ -308,7 +415,7 @@ $("registrationForm").addEventListener("submit",async e=>{
   player_name:$("playerName").value.trim(),
   ff_uid:$("ffUid").value.trim(),
   phone:$("phone").value.trim(),
-  tournament:t.name||t.tournament_name||t.title||"Tournament",
+  tournament:tournamentName(t),
   tournament_id:id,
   user_id:currentUser.id,
   status:"Pending"
@@ -321,7 +428,8 @@ $("registrationForm").addEventListener("submit",async e=>{
 
  $("registrationForm").reset();
  message("registerMessage","Registration submitted successfully!");
- loadMyEntries();
+
+ await loadMyEntries();
 });
 
 async function loadMyEntries(){
@@ -355,8 +463,11 @@ async function loadMyEntries(){
  `).join("");
 }
 
+// ADMIN DASHBOARD
 async function loadAdmin(){
  if(!admin())return;
+
+ message("adminMessage","Loading dashboard...");
 
  const {data,error}=await db.from("registrations")
   .select("*")
@@ -368,19 +479,70 @@ async function loadAdmin(){
  }
 
  const rows=data||[];
+
+ const pending=rows.filter(r=>(r.status||"Pending").toLowerCase()==="pending");
+ const approved=rows.filter(r=>(r.status||"Pending").toLowerCase()==="approved");
+ const rejected=rows.filter(r=>(r.status||"Pending").toLowerCase()==="rejected");
+
  $("entryCount").textContent=rows.length;
- $("pendingCount").textContent=rows.filter(r=>(r.status||"Pending").toLowerCase()==="pending").length;
+ $("pendingCount").textContent=pending.length;
+ $("approvedCount").textContent=approved.length;
+ $("rejectedCount").textContent=rejected.length;
+
+ // TOURNAMENT PLAYER COUNTS
+ const counts={};
+
+ tournaments.forEach(t=>{
+  counts[t.id]={
+   name:tournamentName(t),
+   count:0
+  };
+ });
+
+ rows.forEach(r=>{
+  if(r.tournament_id&&counts[r.tournament_id]){
+   counts[r.tournament_id].count++;
+  }else{
+   const name=r.tournament||"Unknown Tournament";
+   const key="name_"+name;
+
+   if(!counts[key]){
+    counts[key]={name,count:0};
+   }
+
+   counts[key].count++;
+  }
+ });
+
+ const stats=Object.values(counts);
+
+ $("tournamentStats").innerHTML=stats.length?
+  stats.map(t=>`
+   <div class="item">
+    <b>🏆 ${safe(t.name)}</b>
+    <h2>${t.count} Players</h2>
+   </div>
+  `).join("")
+  :"No tournaments available.";
 
  if(!rows.length){
   $("adminEntries").textContent="No entries yet.";
+  message("adminMessage","Dashboard updated.");
   return;
  }
 
  $("adminEntries").innerHTML=`
  <table>
- <thead><tr>
- <th>Player</th><th>UID</th><th>Mobile</th><th>Tournament</th><th>Status</th><th>Action</th>
- </tr></thead>
+ <thead>
+ <tr>
+ <th>Player</th>
+ <th>UID</th>
+ <th>Mobile</th>
+ <th>Tournament</th>
+ <th>Status</th>
+ <th>Action</th>
+ </tr>
+ </thead>
  <tbody>
  ${rows.map(r=>`
  <tr>
@@ -388,32 +550,75 @@ async function loadAdmin(){
  <td>${safe(r.ff_uid)}</td>
  <td>${safe(r.phone)}</td>
  <td>${safe(r.tournament)}</td>
- <td>${safe(r.status||"Pending")}</td>
+ <td><b>${safe(r.status||"Pending")}</b></td>
  <td>
- <button onclick="changeStatus('${safe(r.id)}','Approved')">Approve</button>
- <button class="secondary" onclick="changeStatus('${safe(r.id)}','Rejected')">Reject</button>
+  <div class="action-buttons">
+   <button class="success" onclick="changeStatus('${safe(r.id)}','Approved')">Approve</button>
+   <button class="danger" onclick="changeStatus('${safe(r.id)}','Rejected')">Reject</button>
+  </div>
  </td>
- </tr>`).join("")}
- </tbody></table>`;
+ </tr>
+ `).join("")}
+ </tbody>
+ </table>`;
+
+ message("adminMessage","Dashboard updated successfully.");
 }
 
 async function changeStatus(id,status){
  if(!admin())return;
- const {error}=await db.from("registrations")
+
+ message("adminMessage","Updating status...");
+
+ const {data,error}=await db.from("registrations")
   .update({status})
-  .eq("id",id);
- if(error){message("adminMessage",error.message);return;}
+  .eq("id",id)
+  .select("id");
+
+ if(error){
+  message("adminMessage",error.message);
+  return;
+ }
+
+ if(!data||!data.length){
+  message("adminMessage","No row updated. Check your RLS update policy.");
+  return;
+ }
+
  message("adminMessage","Status updated: "+status);
- loadAdmin();
+
+ await loadAdmin();
 }
 
+// CREATE TOURNAMENT
 $("createTournamentForm").addEventListener("submit",async e=>{
  e.preventDefault();
- if(!admin())return;
+
+ if(!admin()){
+  message("createMessage","Admin access required.");
+  return;
+ }
+
+ const name=$("newTournamentName").value.trim();
+ const date=$("newTournamentDate").value;
+
+ if(!name||!date){
+  message("createMessage","Enter tournament name and date.");
+  return;
+ }
+
+ const startTime=new Date(date);
+
+ if(isNaN(startTime.getTime())){
+  message("createMessage","Invalid date.");
+  return;
+ }
+
+ message("createMessage","Creating tournament...");
 
  const {error}=await db.from("tournaments").insert({
-  name:$("newTournamentName").value.trim(),
-  start_time:new Date($("newTournamentDate").value).toISOString()
+  name:name,
+  start_time:startTime.toISOString()
  });
 
  if(error){
@@ -422,19 +627,68 @@ $("createTournamentForm").addEventListener("submit",async e=>{
  }
 
  $("createTournamentForm").reset();
- message("createMessage","Tournament created!");
- loadTournaments();
+
+ message("createMessage","Tournament created successfully!");
+
+ await loadTournaments();
+ await loadAdmin();
 });
+
+// LIVE REALTIME UPDATES
+function startAdminLiveUpdates(){
+
+ if(adminRealtimeChannel){
+  db.removeChannel(adminRealtimeChannel);
+  adminRealtimeChannel=null;
+ }
+
+ adminRealtimeChannel=db.channel("rusher-arena-live")
+
+ .on("postgres_changes",{
+  event:"*",
+  schema:"public",
+  table:"registrations"
+ },payload=>{
+  if(admin())loadAdmin();
+  if(currentUser)loadMyEntries();
+ })
+
+ .on("postgres_changes",{
+  event:"*",
+  schema:"public",
+  table:"tournaments"
+ },()=>{
+  loadTournaments();
+  if(admin())loadAdmin();
+ })
+
+ .subscribe(status=>{
+  if(status==="SUBSCRIBED"){
+   $("liveStatus").innerHTML='<span class="live-dot"></span>Live Updates Connected';
+  }else{
+   $("liveStatus").textContent="Live Updates: "+status;
+  }
+ });
+}
 
 db.auth.onAuthStateChange((_event,session)=>{
  currentUser=session?.user||null;
  updateUI();
+
+ if(!realtimeStarted){
+  realtimeStarted=true;
+  startAdminLiveUpdates();
+ }
 });
 
+// INITIAL LOAD
 (async()=>{
  await loadSession();
  await loadTournaments();
+ startAdminLiveUpdates();
+ realtimeStarted=true;
 })();
 </script>
+
 </body>
 </html>
