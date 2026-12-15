@@ -84,7 +84,8 @@ async function signup(){
   return;
  }
 
- const {data,error}=await db.auth.signUp({email,password});
+ const {data:{session},error:authError}=await db.auth.getSession();
+const user = session?.user;
 
  if(error){msg(error.message);return;}
 
