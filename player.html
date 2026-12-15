@@ -406,10 +406,21 @@ document.getElementById("regForm")
   // Supabase client automatically attaches
   // the current authenticated access token.
 
-  const {data:registration,error} = await db
-   .from("registrations")
-   .insert(player)
-   .select();
+  const {data:sessionData}=await db.auth.getSession();
+
+const player={
+  tournament_id: TOURNAMENT_ID,
+  player_name: name,
+  ff_uid: uid,
+  phone: phone,
+  user_id: sessionData.session.user.id,
+  status: "Pending"
+};
+
+const {data,error:registrationError}=await db
+  .from("registrations")
+  .insert(player)
+  .select();
 
   if(error){
    throw new Error(error.message);
