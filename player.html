@@ -1,1 +1,99 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rusher Arena - Player Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101522;color:white;
+ font-family:Arial,sans-serif;
+ padding:20px;
+}
+.container{
+ max-width:430px;margin:60px auto;
+ background:#1b2435;padding:25px;
+ border-radius:16px;
+}
+h1{text-align:center;color:#ffb000}
+p{text-align:center;color:#b9c4d8}
+input,button{
+ width:100%;padding:14px;margin-top:14px;
+ border:0;border-radius:8px;font-size:16px;
+}
+input{background:#101522;color:white;border:1px solid #46516a}
+button{background:#ffb000;font-weight:bold;cursor:pointer}
+.result{
+ margin-top:20px;padding:15px;
+ background:#101522;border-radius:10px;
+ display:none;
+}
+.status{font-weight:bold;color:#ffb000}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>RUSHER ARENA</h1>
+<p>Player Registration Status</p>
+
+<input id="uid" placeholder="Enter Free Fire UID">
+<input id="phone" placeholder="Enter Registered Phone Number">
+<button onclick="checkStatus()">CHECK STATUS</button>
+
+<div class="result" id="result">
+<h3>Registration Details</h3>
+<p id="name"></p>
+<p id="tournament"></p>
+<p class="status" id="status"></p>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://peatduibvcekbeyojdjh.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBlYXRkdWlidmNla2JleW9qZGpoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyNjk3ODAsImV4cCI6MjExMjg0NTc4MH0.5DofB8kaBFMMpX8KQkzOkchJmGHRZCtqvGQmCGGH1KM";
+
+const db = supabase.createClient(
+ SUPABASE_URL,SUPABASE_ANON_KEY
+);
+
+async function checkStatus(){
+ const uid=document.getElementById("uid").value.trim();
+ const phone=document.getElementById("phone").value.trim();
+ const result=document.getElementById("result");
+
+ if(!uid || !phone){
+  alert("Enter UID and phone number");
+  return;
+ }
+
+ const {data,error}=await db
+ .from("registrations")
+ .select("player_name,ff_uid,phone,status,tournament_id")
+ .eq("ff_uid",uid)
+ .eq("phone",phone)
+ .maybeSingle();
+
+ if(error || !data){
+  alert("Registration not found");
+  result.style.display="none";
+  return;
+ }
+
+ document.getElementById("name").innerText=
+ "Player: "+data.player_name;
+
+ document.getElementById("status").innerText=
+ "Status: "+data.status;
+
+ document.getElementById("tournament").innerText=
+ "Tournament ID: "+data.tournament_id;
+
+ result.style.display="block";
+}
+</script>
+</body>
+</html>
+
